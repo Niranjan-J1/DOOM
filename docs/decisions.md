@@ -15,3 +15,11 @@ Decision:    All training runs on the user's GPU cluster. Every training script 
 Alternatives: Train on laptop (no CUDA GPU; too slow for Phase 3).
 Reason:      Only option with real GPU; session limit makes resumability a hard requirement.
 Status:      Active
+
+### D-003: Use TI-Nspire CX II Connect for file transfer
+Date:        2026-12-05
+Phase/Bucket: 1.2
+Decision:    Transfer files with the free TI-Nspire CX II Connect web app (nspireconnect.ti.com, Chrome). Never use its Update OS button.
+Alternatives: TI-Nspire Computer Link (not CX II compatible); Student Software 5.4 (needs a licence key / trial); WebTILP or N-Link (third-party; kept as fallbacks).
+Reason:      Free, no install, and already verified working on this laptop. Limitation: it can only send to My Documents root, so files that need a subfolder have to be moved on the calculator.
+Status:      Active
