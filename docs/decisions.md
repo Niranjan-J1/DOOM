@@ -23,3 +23,11 @@ Decision:    Transfer files with the free TI-Nspire CX II Connect web app (nspir
 Alternatives: TI-Nspire Computer Link (not CX II compatible); Student Software 5.4 (needs a licence key / trial); WebTILP or N-Link (third-party; kept as fallbacks).
 Reason:      Free, no install, and already verified working on this laptop. Limitation: it can only send to My Documents root, so files that need a subfolder have to be moved on the calculator.
 Status:      Active
+
+### D-004: Ndless r2023, standard (non-persistent) install
+Date:        2026-12-05
+Phase/Bucket: 1.3
+Decision:    Use Ndless r2023 with the standard installer `ndless_installer_4.5.5-6.2.0-6.4.0.tns`. Reinstall manually after a reset.
+Alternatives: Persistent installer (auto-loads at boot).
+Reason:      Simplest option; the README warns the persistent install can cause reboot loops. Reinstalling takes seconds.
+Status:      Active
