@@ -1,0 +1,24 @@
+# Doom game data — never commit
+*.wad
+*.WAD
+
+# Calculator build outputs
+*.tns
+*.elf
+*.o
+build/
+
+# Data / training artifacts
+data/
+datasets/
+frames/
+checkpoints/
+runs/
+*.pt
+*.pth
+*.onnx
+*.npz
+
+# Python
+__pycache__/
+.venv/
