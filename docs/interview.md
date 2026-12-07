@@ -8,6 +8,6 @@
 | 4 | WAD | None yet. To decide in Phase 1 (shareware DOOM1.WAD vs Freedoom). |
 | 5 | Training hardware | Remote GPU cluster, 2-hour session limit (GPU model/VRAM ?). Laptop: Core Ultra 7 155H, 31.5 GB, Intel Arc iGPU, Python 3.14.3. |
 | 6 | Experience / framework | Comfortable with Python, C, ML; open to appropriate libraries. |
-| 7 | Phase 2 "beat a level" | **Deferred** — user will define after Phase 1 passes. |
+| 7 | Phase 2 "beat a level" | Decided in Bucket 2.0 (D-008): E1M1, skill 1, reach exit, pixels only, ≥1/5 on-device wins within 5 min game time. |
 | 8 | Phase 3 targets | Not answered — revisit before Phase 3. |
 | 9 | Time budget / bucket size | Not answered — default ~30-min buckets. |

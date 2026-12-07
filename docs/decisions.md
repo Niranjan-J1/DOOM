@@ -55,3 +55,11 @@ Decision:    Phase 1 exit criteria amended to "nDoom launches and is playable on
 Alternatives: Finish the original Phase 1 (toolchain, hello world, nDoom from source) before Phase 2.
 Reason:      User decision. The build work is still required, because Phase 2 needs a modified nDoom running the agent on device. It is just filed under Phase 2, where it directly serves the agent.
 Status:      Active
+
+### D-008: Phase 2 goal definition
+Date:        2026-12-06
+Phase/Bucket: 2.0
+Decision:    The agent must beat **E1M1 (shareware doom1.wad)** on **skill 1 ("I'm Too Young To Die")**. A win means **reaching and pressing the exit switch**; kills are optional. The agent sees **pixels only**: a downsampled grayscale screen, no game-state or memory reads, running int8 on device. **Pass = at least 1 of 5 on-device runs wins within 5 minutes of game time, with no PC connected.**
+Alternatives: E1M2 or all of Episode 1; pixels plus game variables; game-state-only MLP; skill 3; kill requirements; higher success bars (3/5, 5/5).
+Reason:      Smallest goal that is still an honest vision-based agent, and it builds directly toward Phase 3's frame-based net. E1M1 is short and linear, and skill 1 keeps the combat simple.
+Status:      Active
