@@ -47,3 +47,11 @@ Decision:    Use nDoom 2.4 by Critor (TI-Planet archive id=3889; source github.c
 Alternatives: nDoom 3.0 alpha (TI-Planet says nDoom 2 is more stable); other ports.
 Reason:      Only maintained port with CX II screen support; prebuilt verified on device.
 Status:      Active
+
+### D-007: Close Phase 1 at "playable"; move toolchain + source build into Phase 2
+Date:        2026-12-06
+Phase/Bucket: 1 → 2
+Decision:    Phase 1 exit criteria amended to "nDoom launches and is playable on device". The Ndless SDK toolchain, building nDoom from this repo, and an on-device input hook become the first Phase 2 buckets (after 2.0, goal definition).
+Alternatives: Finish the original Phase 1 (toolchain, hello world, nDoom from source) before Phase 2.
+Reason:      User decision. The build work is still required, because Phase 2 needs a modified nDoom running the agent on device. It is just filed under Phase 2, where it directly serves the agent.
+Status:      Active

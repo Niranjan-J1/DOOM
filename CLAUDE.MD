@@ -13,7 +13,7 @@ until the current phase's exit criteria are met and the user has signed off.
 
 | Phase | Name | Goal | Exit criteria |
 |---|---|---|---|
-| 1 | Baseline | Run existing nDoom on the calculator via Ndless | nDoom launches, is playable, and the user can rebuild + redeploy a `.tns` from this repo |
+| 1 | Baseline | Run existing nDoom on the calculator via Ndless | nDoom launches and is playable on device (rebuild-from-repo moved to Phase 2 by D-007) ✅ passed 2026-12-06 |
 | 2 | AI Doom Player | Train a tiny agent on PC; run inference on-calculator to beat Doom levels | Agent completes at least one level on-device with no PC in the loop |
 | 3 | Neural Doom | Replace the engine with a tiny GameNGen-style net: (button input + past frames) → next low-res grayscale frame | Net runs on-device at an agreed frame rate and resolution, recognizably Doom-like |
 
