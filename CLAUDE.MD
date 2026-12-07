@@ -135,8 +135,10 @@ Fill in during Bucket 0.
 |---|---|
 | OS | Windows 11 Home (laptop: transfers, light dev) |
 | CPU / RAM | Intel Core Ultra 7 155H (16 cores) / 31.5 GB (laptop) |
-| GPU / VRAM | Laptop: Intel Arc iGPU only (no CUDA). Training: remote GPU cluster, 2-hour session limit (GPU model/VRAM ?) — see D-002 |
-| Python version | Laptop: 3.14.3 (likely too new for ViZDoom/PyTorch wheels (?)); cluster: ? |
+| GPU / VRAM | Laptop: Intel Arc iGPU only (no CUDA). Training: WATcloud Slurm cluster: RTX 3090 24 GB (also 4090 24 GB, 2080 Ti 11 GB), CUDA 13.0 — see D-002 |
+| Python version | Laptop: 3.14.3 (likely too new for ViZDoom/PyTorch wheels (?)); cluster: 3.10.12 (Ubuntu 22.04) |
+| Cluster usage | Slurm (`srun`/`sbatch`); install from the login node only (compute nodes have unreliable internet); code + venv in /home (own folder + own venv for this project), big data on /mnt/wato-drive2; headless (no display); needs UW WiFi/VPN |
+| Calc build env | WSL2 Ubuntu 24.04, Ndless SDK in ~/ndless (D-009) |
 | ML framework | ? (decide in a decision entry) |
 | Doom env for training | ? (e.g. ViZDoom — decide in a decision entry) |
 

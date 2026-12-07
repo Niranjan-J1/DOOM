@@ -14,6 +14,7 @@ Phase/Bucket: 0
 Decision:    All training runs on the user's GPU cluster. Every training script must checkpoint regularly and resume cleanly, since sessions are capped at 2 hours. Laptop is for transfers, builds, and light testing only.
 Alternatives: Train on laptop (no CUDA GPU; too slow for Phase 3).
 Reason:      Only option with real GPU; session limit makes resumability a hard requirement.
+Note (2026-12-07): Cluster = WATcloud Slurm, RTX 3090 24 GB, Python 3.10.12. The 2-hour limit is a self-chosen `--time`, not a cluster cap (compute partition allows 1 day). Checkpoint/resume stays required anyway.
 Status:      Active
 
 ### D-003: Use TI-Nspire CX II Connect for file transfer
@@ -62,4 +63,12 @@ Phase/Bucket: 2.0
 Decision:    The agent must beat **E1M1 (shareware doom1.wad)** on **skill 1 ("I'm Too Young To Die")**. A win means **reaching and pressing the exit switch**; kills are optional. The agent sees **pixels only**: a downsampled grayscale screen, no game-state or memory reads, running int8 on device. **Pass = at least 1 of 5 on-device runs wins within 5 minutes of game time, with no PC connected.**
 Alternatives: E1M2 or all of Episode 1; pixels plus game variables; game-state-only MLP; skill 3; kill requirements; higher success bars (3/5, 5/5).
 Reason:      Smallest goal that is still an honest vision-based agent, and it builds directly toward Phase 3's frame-based net. E1M1 is short and linear, and skill 1 keeps the combat simple.
+Status:      Active
+
+### D-009: Calculator build environment = WSL2 Ubuntu 24.04 + Ndless SDK (master)
+Date:        2026-12-07
+Phase/Bucket: 2.1
+Decision:    Build calculator code inside WSL2 Ubuntu 24.04 with the Ndless SDK built from source in ~/ndless (outside this repo) by phase2-agent/device/setup-sdk.sh. Toolchain: GCC 14.2.0, binutils 2.44, newlib 4.5.0.
+Alternatives: Third-party Docker images with a prebuilt SDK (unverified source); Cygwin/MSYS on Windows (not the primary platform in the Ndless docs).
+Reason:      Official, documented Linux path; reproducible from a script in the repo.
 Status:      Active
