@@ -31,3 +31,19 @@ Decision:    Use Ndless r2023 with the standard installer `ndless_installer_4.5.
 Alternatives: Persistent installer (auto-loads at boot).
 Reason:      Simplest option; the README warns the persistent install can cause reboot loops. Reinstalling takes seconds.
 Status:      Active
+
+### D-005: Shareware Doom Episode 1 (doom1.wad) as the game data
+Date:        2026-12-06
+Phase/Bucket: 1.4
+Decision:    Use shareware DOOM1.WAD (Episode 1). On the calculator, use the `doom1.wad.tns` bundled with nDoom 2.4. Never commit WADs.
+Alternatives: Freedoom (fully open, but not listed as supported by nDoom); registered DOOM.WAD / DOOM2.WAD (must be bought, can't be shared).
+Reason:      Freely distributable, explicitly supported by nDoom, verified working on device. E1 maps are also a standard set for later agent training.
+Status:      Active
+
+### D-006: nDoom 2.4 (critor) as the baseline Doom engine
+Date:        2026-12-06
+Phase/Bucket: 1.4
+Decision:    Use nDoom 2.4 by Critor (TI-Planet archive id=3889; source github.com/critor/ndoom, GPL-2.0).
+Alternatives: nDoom 3.0 alpha (TI-Planet says nDoom 2 is more stable); other ports.
+Reason:      Only maintained port with CX II screen support; prebuilt verified on device.
+Status:      Active
