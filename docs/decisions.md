@@ -72,3 +72,11 @@ Decision:    Build calculator code inside WSL2 Ubuntu 24.04 with the Ndless SDK 
 Alternatives: Third-party Docker images with a prebuilt SDK (unverified source); Cygwin/MSYS on Windows (not the primary platform in the Ndless docs).
 Reason:      Official, documented Linux path; reproducible from a script in the repo.
 Status:      Active
+
+### D-010: Vendor nDoom 2.4 source into the repo; build with GCC 14 compatibility flags
+Date:        2026-12-07
+Phase/Bucket: 2.2
+Decision:    Copy critor/ndoom @ deca012 (GPL-2.0) into phase2-agent/device/ndoom/ and build it with build-ndoom.sh. Use `-fpermissive -fcommon` instead of patching old C code. List every local change in ndoom-build.md.
+Alternatives: Git submodule (harder to patch); fix every warning in source (large diff for no gain); keep using the prebuilt (can't add the agent).
+Reason:      The agent hook and inference must live inside nDoom. Flags restore the 2020 compiler behaviour with zero source changes. That subfolder stays GPL-2.0.
+Status:      Active

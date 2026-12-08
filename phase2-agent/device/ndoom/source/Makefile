@@ -1,0 +1,55 @@
+DEBUG = FALSE
+
+GCC = nspire-gcc
+AS  = nspire-as
+GXX = nspire-g++
+LD  = nspire-ld
+GENZEHN = genzehn
+
+GCCFLAGS = -Os -Wall -W -marm
+# Local change (bucket 2.2): GCC 14 turns old-C warnings (implicit declarations,
+# int<->pointer conversions) into errors. -fpermissive restores the pre-GCC-14
+# behaviour the original 2.4 build was compiled with.
+GCCFLAGS += -fpermissive
+# GCC >= 10 defaults to -fno-common; nDoom defines some globals in several files
+# (e.g. tpreport), which then fails at link time. -fcommon restores old behaviour.
+GCCFLAGS += -fcommon
+LDFLAGS =
+ZEHNFLAGS = --name "ndoom" --240x320-support true
+
+ifeq ($(DEBUG),FALSE)
+	GCCFLAGS += -Os
+else
+	GCCFLAGS += -O0 -g
+endif
+
+OBJS = $(patsubst %.c, %.o, $(shell find . -name \*.c))
+OBJS += $(patsubst %.cpp, %.o, $(shell find . -name \*.cpp))
+OBJS += $(patsubst %.S, %.o, $(shell find . -name \*.S))
+EXE = ndoom
+DISTDIR = .
+vpath %.tns $(DISTDIR)
+vpath %.elf $(DISTDIR)
+
+all: $(EXE).tns
+
+%.o: %.c
+	$(GCC) $(GCCFLAGS) -c $< -o $@
+
+%.o: %.cpp
+	$(GXX) $(GCCFLAGS) -c $< -o $@
+	
+%.o: %.S
+	$(AS) -c $< -o $@
+
+$(EXE).elf: $(OBJS)
+	mkdir -p $(DISTDIR)
+	$(LD) $^ -o $@ $(LDFLAGS)
+
+$(EXE).tns: $(EXE).elf
+	$(GENZEHN) --input $^ --output $@.zehn $(ZEHNFLAGS)
+	make-prg $@.zehn $@
+	rm $@.zehn
+
+clean:
+	rm -f $(OBJS) $(DISTDIR)/$(EXE).tns $(DISTDIR)/$(EXE).elf $(DISTDIR)/$(EXE).zehn
