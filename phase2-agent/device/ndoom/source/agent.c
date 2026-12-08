@@ -2,6 +2,8 @@
 // Later buckets replace agent_act() with neural-net inference.
 #include "agent.h"
 
+int agent_mode = 0;
+
 // Doom runs 35 tics per second of game time.
 #define SEC(x) ((int)((x) * 35))
 

@@ -35,6 +35,9 @@
 #include "charmap.h"
 #include "screen.h"
 
+#include "agent.h"      // bucket 2.4
+#include "agent_obs.h"  // bucket 2.4
+
 //Pallette data
 //High byte: 4 MSBs declare B
 //Low  byte: 4 LSBs declare R
@@ -185,6 +188,41 @@ void myBlit8CX2(uint8_t* buffer) { // CX2 port
 }
 
 //
+// Bucket 2.4 (D-012): in AI mode, grab the 64x40 observation each frame,
+// draw it x2 in the top-right corner, and show FPS + grab cost via the
+// Doom message line (updated once per real second).
+//
+static void I_AgentOverlay(void)
+{
+	static int was_on = 0, frames = 0, fps = 0, obs_us = 0;
+	static unsigned last_sec = 0;
+	static char msg[40];
+	unsigned now;
+
+	if (!agent_mode) { was_on = 0; return; }
+
+	if (!was_on) {                       // just switched on: one-off benchmark
+		was_on = 1;
+		obs_us = agent_obs_bench_us(screens[0]);
+		frames = 0;
+		last_sec = agent_rtc_seconds();
+	}
+
+	agent_obs_grab(screens[0]);
+	agent_obs_draw_cx2((uint8_t*)LCD_BUFFER);
+
+	frames++;
+	now = agent_rtc_seconds();
+	if (now != last_sec) {
+		fps = frames / (int)(now - last_sec);
+		frames = 0;
+		last_sec = now;
+		sprintf(msg, "AI FPS %d OBS %dUS", fps, obs_us);
+		players[consoleplayer].message = msg;
+	}
+}
+
+//
 // I_Flip
 //
 void I_Flip (void)
@@ -198,7 +236,10 @@ void I_Flip (void)
 	//Bah, it says nothing... since I_ReadScreen() uses screens[0] as its source, I'll just do that and see what happens...
 	
 	//memcpy (dest, src, width);
-	if(nl_hwsubtype() >= 2) myBlit8CX2(screens[0]); // CX2 port
+	if(nl_hwsubtype() >= 2) {
+		myBlit8CX2(screens[0]); // CX2 port
+		I_AgentOverlay();       // bucket 2.4
+	}
 	else if(nl_ndless_rev() >= 2004 && screenType()==SCR_240x320_565) // CX2 port
 		myBlit8CR4(screens[0]);
 	else
@@ -320,6 +361,7 @@ void I_InitGraphics(void)
 			pallette_g[i]=(t>>19)|(((t&0x00F800)|0x001800)>>6)|(((t&0x0000F8)|0x000018)<<7); // CX port
 			pallette_r[i]=((t|0xF80000)>>19)|((t&0x00F800)>>6)|((t&0x0000F8)<<7); // CX port
 		} // CX port
+		agent_obs_init(t_pallette_l); // bucket 2.4: palette -> grayscale tables
 	} // CX port
 	else // CX port
 	{ // CX port

@@ -389,7 +389,7 @@ void I_StartTic (void)
 	// ---- Bucket 2.3: movement goes through one action bitmask (D-011) ----
 	// Z toggles AI mode (edge-triggered). esc/on always quits.
 	{
-		static int agent_mode = 0, z_was_down = 0;
+		static int z_was_down = 0;   // agent_mode is global (agent.c)
 		int z_down = isKeyPressed(KEY_NSPIRE_Z);
 		if (z_down && !z_was_down)
 			agent_mode = !agent_mode;

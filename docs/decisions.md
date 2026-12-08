@@ -88,3 +88,11 @@ Decision:    The agent controls nDoom through `agent_action_t agent_act(int tic)
 Alternatives: Injecting fake keypresses at the Ndless keyboard level; writing ticcmd_t directly.
 Reason:      Same code path for human and agent, so the game can't tell them apart. Bitmask maps 1:1 onto ViZDoom's button list for training.
 Status:      Active
+
+### D-012: Agent observation = 64×40 grayscale from screens[0], 5×5 block mean
+Date:        2026-12-07
+Phase/Bucket: 2.4
+Decision:    Each tic the agent gets a 64×40 uint8 grayscale image. It is downsampled from Doom's 320×200 8-bit palette frame (`screens[0]`, which includes the status bar and HUD text) by 5×5 block averaging of BT.601 luma from the base PLAYPAL palette. Integer-only.
+Alternatives: Point sampling (cheaper, but aliased/noisy); 80×50 or 40×25; cropping out the status bar; reading the 16-bit LCD output.
+Reason:      An exact integer factor (5), cheap with a LUT, and the same transform is easy to reproduce on ViZDoom's 320×200 frames for training. Revisable after the sim-to-device comparison and once the grab cost is measured.
+Status:      Active

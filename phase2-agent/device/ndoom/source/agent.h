@@ -22,4 +22,7 @@ typedef uint16_t agent_action_t;
 // and the player is in a level (not in a menu).
 agent_action_t agent_act(int tic);
 
+// 1 while AI mode is on (toggled with Z in I_StartTic). Bucket 2.4.
+extern int agent_mode;
+
 #endif

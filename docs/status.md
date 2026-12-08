@@ -1,6 +1,6 @@
 Current phase:   2
-Current bucket:  2.3 — On-device input hook (scripted) — passed
-Last result:     Z toggles scripted agent; it drives the player via the action bitmask on device
+Current bucket:  2.4 — On-device frame grab + timing — passed
+Last result:     nDoom ~65–74 FPS (~14 ms/tic) with overlay; 64×40 grab = 2257 µs; thumbnail recognisable (occasional flicker)
 Next bucket:     2.4 — On-device frame grab + timing (FPS, downsample cost) — planned
 Backlog:
 - PC env: ViZDoom on cluster with doom1.wad E1M1 skill 1; check how closely its frames match nDoom's (sim-to-device gap)
