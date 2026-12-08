@@ -80,3 +80,11 @@ Decision:    Copy critor/ndoom @ deca012 (GPL-2.0) into phase2-agent/device/ndoo
 Alternatives: Git submodule (harder to patch); fix every warning in source (large diff for no gain); keep using the prebuilt (can't add the agent).
 Reason:      The agent hook and inference must live inside nDoom. Flags restore the 2020 compiler behaviour with zero source changes. That subfolder stays GPL-2.0.
 Status:      Active
+
+### D-011: Agent action interface = 9-bit action bitmask, one per tic
+Date:        2026-12-07
+Phase/Bucket: 2.3
+Decision:    The agent controls nDoom through `agent_action_t agent_act(int tic)` returning bits FORWARD, BACK, TURN_L, TURN_R, STRAFE_L, STRAFE_R, FIRE, USE, RUN. It is applied every game tic via the same path as manual keys. Z toggles AI mode. Which subset/combinations the neural net outputs gets decided with the model.
+Alternatives: Injecting fake keypresses at the Ndless keyboard level; writing ticcmd_t directly.
+Reason:      Same code path for human and agent, so the game can't tell them apart. Bitmask maps 1:1 onto ViZDoom's button list for training.
+Status:      Active

@@ -41,6 +41,8 @@
 
 #include "c_common.h" // CX port
 #include "touchpad.h" // CX port
+#include "doomstat.h" // bucket 2.3: gamestate, menuactive, gametic
+#include "agent.h"    // bucket 2.3
 
 
 int 			contrast_change= 0;
@@ -287,6 +289,54 @@ void I_Error (char *error, ...)
 	I_Quit();
 }
 
+// ---- Bucket 2.3 helpers (D-011) ----
+static void I_PostKey(int key, int down)
+{
+	event_t event;
+	event.type  = down ? ev_keydown : ev_keyup;
+	event.data1 = key;
+	D_PostEvent(&event);
+}
+
+// Keypad/touchpad -> action bitmask (same key mapping as nDoom 2.4).
+static agent_action_t I_ReadKeysAction(int touchedzone)
+{
+	agent_action_t a = 0;
+	if (isKeyPressed(KEY_NSPIRE_CLICK) || isKeyPressed(KEY_NSPIRE_EQU) || isKeyPressed(KEY_NSPIRE_TRIG) || isKeyPressed(KEY_NSPIRE_BAR) || isTPPressed())
+		a |= ACT_RUN;
+	if (isKeyPressed(KEY_NSPIRE_SHIFT) || isKeyPressed(KEY_NSPIRE_SPACE) || isKeyPressed(KEY_NSPIRE_0) || isKeyPressed(KEY_NSPIRE_ENTER) || isKeyPressed(KEY_NSPIRE_RET))
+		a |= ACT_USE;
+	if (isKeyPressed(KEY_NSPIRE_CTRL) || isKeyPressed(KEY_NSPIRE_DEL) || isKeyPressed(KEY_NSPIRE_5) || isKeyPressed(KEY_NSPIRE_PERIOD) || isKeyPressed(KEY_NSPIRE_NEGATIVE))
+		a |= ACT_FIRE;
+	if (isKeyPressed(KEY_NSPIRE_UP) || isKeyPressed(KEY_NSPIRE_LEFTUP) || isKeyPressed(KEY_NSPIRE_UPRIGHT) || isKeyPressed(KEY_NSPIRE_7) || isKeyPressed(KEY_NSPIRE_8) || isKeyPressed(KEY_NSPIRE_9) || touchedzone==7 || touchedzone==8 || touchedzone==9)
+		a |= ACT_FORWARD;
+	if (isKeyPressed(KEY_NSPIRE_DOWN) || isKeyPressed(KEY_NSPIRE_DOWNLEFT) || isKeyPressed(KEY_NSPIRE_RIGHTDOWN) || isKeyPressed(KEY_NSPIRE_1) || isKeyPressed(KEY_NSPIRE_2) || isKeyPressed(KEY_NSPIRE_3) || touchedzone==1 || touchedzone==2 || touchedzone==3)
+		a |= ACT_BACK;
+	if (isKeyPressed(KEY_NSPIRE_LEFT) || isKeyPressed(KEY_NSPIRE_DOWNLEFT) || isKeyPressed(KEY_NSPIRE_LEFTUP) || isKeyPressed(KEY_NSPIRE_1) || isKeyPressed(KEY_NSPIRE_4) || isKeyPressed(KEY_NSPIRE_7) || touchedzone==1 || touchedzone==4 || touchedzone==7)
+		a |= ACT_TURN_L;
+	if (isKeyPressed(KEY_NSPIRE_RIGHT) || isKeyPressed(KEY_NSPIRE_RIGHTDOWN)  || isKeyPressed(KEY_NSPIRE_UPRIGHT)|| isKeyPressed(KEY_NSPIRE_3) || isKeyPressed(KEY_NSPIRE_6) || isKeyPressed(KEY_NSPIRE_9) || touchedzone==3 || touchedzone==6 || touchedzone==9)
+		a |= ACT_TURN_R;
+	if (isKeyPressed(KEY_NSPIRE_DOC) || isKeyPressed(KEY_NSPIRE_TAB) || isKeyPressed(KEY_NSPIRE_EXP) || isKeyPressed(KEY_NSPIRE_MULTIPLY))
+		a |= ACT_STRAFE_L;
+	if (isKeyPressed(KEY_NSPIRE_SCRATCHPAD) || isKeyPressed(KEY_NSPIRE_MENU) || isKeyPressed(KEY_NSPIRE_DIVIDE) || isKeyPressed(KEY_NSPIRE_SQU))
+		a |= ACT_STRAFE_R;
+	return a;
+}
+
+// Action bitmask -> Doom key events (down if bit set, up otherwise), every tic.
+static void I_PostAction(agent_action_t a)
+{
+	I_PostKey(KEY_RSHIFT,      a & ACT_RUN);
+	I_PostKey(' ',             a & ACT_USE);
+	I_PostKey(KEY_RCTRL,       a & ACT_FIRE);
+	I_PostKey(KEY_UPARROW,     a & ACT_FORWARD);
+	I_PostKey(KEY_DOWNARROW,   a & ACT_BACK);
+	I_PostKey(KEY_LEFTARROW,   a & ACT_TURN_L);
+	I_PostKey(KEY_RIGHTARROW,  a & ACT_TURN_R);
+	I_PostKey(KEY_SLEFTARROW,  a & ACT_STRAFE_L);
+	I_PostKey(KEY_SRIGHTARROW, a & ACT_STRAFE_R);
+}
+
 //
 // I_StartTic
 // Processes events
@@ -299,15 +349,6 @@ void I_StartTic (void)
 
 	event_t event;	
 
-	if (isKeyPressed(KEY_NSPIRE_CLICK) || isKeyPressed(KEY_NSPIRE_EQU) || isKeyPressed(KEY_NSPIRE_TRIG) || isKeyPressed(KEY_NSPIRE_BAR) || isTPPressed()) {
-		event.type= ev_keydown;
-		event.data1 = KEY_RSHIFT;
-		D_PostEvent(&event);
-	} else {
-		event.type= ev_keyup;
-		event.data1 = KEY_RSHIFT;
-		D_PostEvent(&event);
-	}
 
 	if (isKeyPressed(KEY_NSPIRE_PLUS) && ((*(volatile unsigned*)LCD_CNTRST)&0b11111111)<255) {
 		if (!contrast_change)
@@ -345,72 +386,27 @@ void I_StartTic (void)
 	if (isKeyPressed(KEY_NSPIRE_CAT) || isKeyPressed(KEY_NSPIRE_FRAC))
 		G_LoadGame(doomsav); // CX port
 
-	//For movement+shooting, differentiate between Touchpad/Clickpad/Emulator
-
-		if (isKeyPressed(KEY_NSPIRE_SHIFT) || isKeyPressed(KEY_NSPIRE_SPACE) || isKeyPressed(KEY_NSPIRE_0) || isKeyPressed(KEY_NSPIRE_ENTER) || isKeyPressed(KEY_NSPIRE_RET)) {
-			event.type= ev_keydown;
-			event.data1 = ' ';
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = ' ';
-			D_PostEvent(&event);
-		}
-
-		if (isKeyPressed(KEY_NSPIRE_CTRL) || isKeyPressed(KEY_NSPIRE_DEL) || isKeyPressed(KEY_NSPIRE_5) || isKeyPressed(KEY_NSPIRE_PERIOD) || isKeyPressed(KEY_NSPIRE_NEGATIVE)) {
-			event.type= ev_keydown;
-			event.data1 = KEY_RCTRL;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_RCTRL;
-			D_PostEvent(&event);
-		}
+	// ---- Bucket 2.3: movement goes through one action bitmask (D-011) ----
+	// Z toggles AI mode (edge-triggered). esc/on always quits.
+	{
+		static int agent_mode = 0, z_was_down = 0;
+		int z_down = isKeyPressed(KEY_NSPIRE_Z);
+		if (z_down && !z_was_down)
+			agent_mode = !agent_mode;
+		z_was_down = z_down;
 
 		//HAX HAX HAX
 		if (isKeyPressed(KEY_NSPIRE_ESC) || isKeyPressed(KEY_NSPIRE_ON))
 			I_Quit();
 		//HAX HAX HAX
 
-		if (isKeyPressed(KEY_NSPIRE_UP) || isKeyPressed(KEY_NSPIRE_LEFTUP) || isKeyPressed(KEY_NSPIRE_UPRIGHT) || isKeyPressed(KEY_NSPIRE_7) || isKeyPressed(KEY_NSPIRE_8) || isKeyPressed(KEY_NSPIRE_9) || touchedzone==7 || touchedzone==8 || touchedzone==9) {
-			event.type= ev_keydown;
-			event.data1 = KEY_UPARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_UPARROW;
-			D_PostEvent(&event);
-		}
-		
-		if (isKeyPressed(KEY_NSPIRE_DOWN) || isKeyPressed(KEY_NSPIRE_DOWNLEFT) || isKeyPressed(KEY_NSPIRE_RIGHTDOWN) || isKeyPressed(KEY_NSPIRE_1) || isKeyPressed(KEY_NSPIRE_2) || isKeyPressed(KEY_NSPIRE_3) || touchedzone==1 || touchedzone==2 || touchedzone==3) {
-			event.type= ev_keydown;
-			event.data1 = KEY_DOWNARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_DOWNARROW;
-			D_PostEvent(&event);
-		}
-		
-		if (isKeyPressed(KEY_NSPIRE_LEFT) || isKeyPressed(KEY_NSPIRE_DOWNLEFT) || isKeyPressed(KEY_NSPIRE_LEFTUP) || isKeyPressed(KEY_NSPIRE_1) || isKeyPressed(KEY_NSPIRE_4) || isKeyPressed(KEY_NSPIRE_7) || touchedzone==1 || touchedzone==4 || touchedzone==7) {
-			event.type= ev_keydown;
-			event.data1 = KEY_LEFTARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_LEFTARROW;
-			D_PostEvent(&event);
-		}
-		
-		if (isKeyPressed(KEY_NSPIRE_RIGHT) || isKeyPressed(KEY_NSPIRE_RIGHTDOWN)  || isKeyPressed(KEY_NSPIRE_UPRIGHT)|| isKeyPressed(KEY_NSPIRE_3) || isKeyPressed(KEY_NSPIRE_6) || isKeyPressed(KEY_NSPIRE_9) || touchedzone==3 || touchedzone==6 || touchedzone==9) {
-			event.type= ev_keydown;
-			event.data1 = KEY_RIGHTARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_RIGHTARROW;
-			D_PostEvent(&event);
-		}
+		agent_action_t act;
+		if (agent_mode)
+			act = (gamestate == GS_LEVEL && !menuactive) ? agent_act(gametic) : 0;
+		else
+			act = I_ReadKeysAction(touchedzone);
+		I_PostAction(act);
+	}
 
 		if (isKeyPressed(KEY_NSPIRE_A)) {
 			event.type= ev_keydown;
@@ -475,25 +471,4 @@ void I_StartTic (void)
 			event.data1 = '7';
 			D_PostEvent(&event);
 		}
-
-		if (isKeyPressed(KEY_NSPIRE_DOC) || isKeyPressed(KEY_NSPIRE_TAB) || isKeyPressed(KEY_NSPIRE_EXP) || isKeyPressed(KEY_NSPIRE_MULTIPLY)) {
-			event.type= ev_keydown;
-			event.data1 = KEY_SLEFTARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_SLEFTARROW;
-			D_PostEvent(&event);
-		}
-
-		if (isKeyPressed(KEY_NSPIRE_SCRATCHPAD) || isKeyPressed(KEY_NSPIRE_MENU) || isKeyPressed(KEY_NSPIRE_DIVIDE) || isKeyPressed(KEY_NSPIRE_SQU)) {
-			event.type= ev_keydown;
-			event.data1 = KEY_SRIGHTARROW;
-			D_PostEvent(&event);
-		} else {
-			event.type= ev_keyup;
-			event.data1 = KEY_SRIGHTARROW;
-			D_PostEvent(&event);
-		}
-
 }

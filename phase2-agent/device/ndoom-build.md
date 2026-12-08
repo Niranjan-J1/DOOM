@@ -21,7 +21,9 @@ It lands in My Documents next to `doom1.wad.tns`. Open `ndoom_repo` and pick the
 | 1 | source/Makefile | `GCCFLAGS += -fpermissive` | GCC 14 turns implicit declarations / int↔pointer conversions into errors; restores the pre-14 behaviour (safe on 32-bit ARM, where int and pointer are both 32 bits) |
 | 2 | source/Makefile | `GCCFLAGS += -fcommon` | GCC ≥10 defaults to -fno-common, so duplicate global definitions (e.g. `tpreport`) fail to link |
 
-No .c/.h files changed.
+| 3 | source/agent.h (new) | Action bitmask interface: FORWARD, BACK, TURN_L/R, STRAFE_L/R, FIRE, USE, RUN | D-011, bucket 2.3 |
+| 4 | source/agent.c (new) | `agent_act(tic)`: scripted loop (fwd 2 s, turn R 0.5 s, fire 0.5 s, use 0.2 s) | Placeholder policy, bucket 2.3 |
+| 5 | source/i_system.c | `I_StartTic()` movement/run/fire/use now goes keys → `I_ReadKeysAction()` → bitmask → `I_PostAction()`. **Z** toggles AI mode (only acts in a level, not in menus). esc still always quits. Contrast/map/save/load/weapon keys unchanged. | Bucket 2.3 |
 
 ## Result
 First build 2026-12-07: `ndoom_repo.tns` 518,580 bytes (prebuilt 2.4 was 536,024 bytes). On-device test PASSED: E1M1 playable (walk, shoot, doors), esc returns to OS.
