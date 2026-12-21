@@ -199,6 +199,21 @@ static void I_AgentOverlay(void)
 	static char msg[40];
 	unsigned now;
 
+	// Bucket 2.6: dump this frame if P was pressed. Runs before the overlay
+	// check, so it works with AI mode on or off; screens[0] never contains
+	// the overlay (that is drawn only into the LCD buffer).
+	{
+		static char dmsg[32];
+		mobj_t *mo = players[consoleplayer].mo;
+		int d = agent_obs_dump_pending(screens[0], leveltime, gametic,
+		                               mo ? mo->x : 0, mo ? mo->y : 0, mo ? mo->angle : 0);
+		if (d != 0) {
+			if (d > 0) sprintf(dmsg, "agentdump%d saved", d);
+			else strcpy(dmsg, "agentdump FAILED");
+			players[consoleplayer].message = dmsg;
+		}
+	}
+
 	if (!agent_mode) { was_on = 0; return; }
 
 	if (!was_on) {                       // just switched on: one-off benchmark

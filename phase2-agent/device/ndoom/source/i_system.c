@@ -43,6 +43,7 @@
 #include "touchpad.h" // CX port
 #include "doomstat.h" // bucket 2.3: gamestate, menuactive, gametic
 #include "agent.h"    // bucket 2.3
+#include "agent_obs.h" // bucket 2.6 (dump key)
 
 
 int 			contrast_change= 0;
@@ -394,6 +395,13 @@ void I_StartTic (void)
 		if (z_down && !z_was_down)
 			agent_mode = !agent_mode;
 		z_was_down = z_down;
+
+		// Bucket 2.6: P dumps the next finished frame (edge-triggered)
+		static int p_was_down = 0;
+		int p_down = isKeyPressed(KEY_NSPIRE_P);
+		if (p_down && !p_was_down)
+			agent_dump_req = 1;
+		p_was_down = p_down;
 
 		//HAX HAX HAX
 		if (isKeyPressed(KEY_NSPIRE_ESC) || isKeyPressed(KEY_NSPIRE_ON))

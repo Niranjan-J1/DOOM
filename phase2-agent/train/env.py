@@ -39,7 +39,9 @@ TIMEOUT_TICS = 5 * 60 * TIC_RATE   # D-008: 5 minutes of game time
 
 
 class DoomEnv:
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, extra_buttons=(), game_variables=()):
+        """extra_buttons / game_variables: for tools like capture_vizdoom.py
+        (e.g. TURN_LEFT_RIGHT_DELTA, POSITION_X). Training uses neither."""
         g = vzd.DoomGame()
         g.set_doom_game_path(IWAD)
         g.set_doom_scenario_path(PWAD)
@@ -58,7 +60,9 @@ class DoomEnv:
         g.set_render_crosshair(False)
         g.set_render_decals(False)
         g.set_render_particles(False)
-        g.set_available_buttons(BUTTONS)
+        g.set_available_buttons(BUTTONS + list(extra_buttons))
+        for v in game_variables:
+            g.add_available_game_variable(v)
         g.set_episode_timeout(TIMEOUT_TICS)
         g.set_mode(vzd.Mode.PLAYER)
         if seed is not None:
@@ -82,6 +86,7 @@ class DoomEnv:
     def step(self, action_bits):
         """Apply one action bitmask for one tic (D-011)."""
         buttons = [(action_bits >> i) & 1 for i in range(N_BITS)]
+        buttons += [0] * (self.game.get_available_buttons_size() - N_BITS)
         self.game.make_action(buttons, 1)
         done = self.game.is_episode_finished()
         dead = self.game.is_player_dead()

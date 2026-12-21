@@ -80,6 +80,50 @@ void agent_obs_draw_cx2(uint8_t *lcd)
 	}
 }
 
+// ---- Bucket 2.6: frame dump ----
+#include <stdio.h>
+#include <string.h>
+
+extern char doomwad[64];   // full path of the loaded WAD (c_common.h)
+int agent_dump_req = 0;
+
+static void put_u16(FILE *f, unsigned v) { fputc(v & 0xFF, f); fputc((v >> 8) & 0xFF, f); }
+static void put_u32(FILE *f, unsigned v) { put_u16(f, v & 0xFFFF); put_u16(f, v >> 16); }
+
+int agent_obs_dump_pending(const uint8_t *screen, int leveltime, int gametic,
+                           int px, int py, unsigned angle)
+{
+	static int n = 0;
+	char path[96];
+	char *slash;
+	FILE *f;
+	int ok;
+
+	if (!agent_dump_req) return 0;
+	agent_dump_req = 0;
+	agent_obs_grab(screen);
+
+	n++;
+	strncpy(path, doomwad, sizeof(path) - 24);
+	path[sizeof(path) - 24] = 0;
+	slash = strrchr(path, '/');
+	sprintf(slash ? slash + 1 : path, "agentdump%d.tns", n);
+
+	f = fopen(path, "wb");
+	if (!f) return -1;
+	fwrite("ADMP", 1, 4, f);
+	put_u32(f, (unsigned)leveltime);
+	put_u32(f, (unsigned)gametic);
+	put_u32(f, (unsigned)px);
+	put_u32(f, (unsigned)py);
+	put_u32(f, angle);
+	put_u16(f, SRC_W); put_u16(f, SRC_H); put_u16(f, OBS_W); put_u16(f, OBS_H);
+	ok = fwrite(screen, SRC_W * SRC_H, 1, f) == 1
+	  && fwrite(agent_obs, OBS_W * OBS_H, 1, f) == 1;
+	fclose(f);
+	return ok ? n : -1;
+}
+
 int agent_obs_bench_us(const uint8_t *screen)
 {
 	unsigned t0, t1;

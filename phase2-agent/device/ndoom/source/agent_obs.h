@@ -28,4 +28,17 @@ int agent_obs_bench_us(const uint8_t *screen);
 // Real-time clock (seconds).
 unsigned agent_rtc_seconds(void);
 
+// ---- Bucket 2.6: frame dump for the ViZDoom-vs-nDoom comparison ----
+// Set to 1 (P key) to dump the next finished frame; agent_obs_dump_pending()
+// clears it. File "agentdumpN.tns" next to the WAD, N = 1, 2, ...
+// Layout (little-endian, 32-byte header): "ADMP", u32 leveltime, u32 gametic,
+//   i32 player x, i32 player y (16.16 fixed), u32 player angle (BAM),
+//   u16 320, u16 200, u16 64, u16 40,
+//                         320*200 palette indices, 64*40 observation.
+extern int agent_dump_req;
+// If a dump was requested: grab the observation from screen and write the
+// file. Returns the dump number written, 0 if none requested, -1 on error.
+int agent_obs_dump_pending(const uint8_t *screen, int leveltime, int gametic,
+                           int px, int py, unsigned angle);
+
 #endif
