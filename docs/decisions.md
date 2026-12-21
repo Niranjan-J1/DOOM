@@ -96,3 +96,20 @@ Decision:    Each tic the agent gets a 64×40 uint8 grayscale image. It is downs
 Alternatives: Point sampling (cheaper, but aliased/noisy); 80×50 or 40×25; cropping out the status bar; reading the 16-bit LCD output.
 Reason:      An exact integer factor (5), cheap with a LUT, and the same transform is easy to reproduce on ViZDoom's 320×200 frames for training. Revisable after the sim-to-device comparison and once the grab cost is measured.
 Status:      Active
+
+### D-013: Training WAD = official shareware v1.9 IWAD + nDoom's WAD loaded on top
+Date:        2026-12-21
+Phase/Bucket: 2.5
+Decision:    ViZDoom loads the official shareware doom1.wad v1.9 (IWAD, 4,196,020 B, MD5 f0cefca49926d00903cf57551d901abe) as the base game and nDoom's bundled doom1.wad.tns (PWAD, 3,399,094 B, stored on the cluster as doom1_ndoom.wad) on top via the scenario/PWAD path, so every graphic comes from the calculator's copy. The calculator keeps using nDoom's file unchanged. Refines D-005.
+Evidence:    tools/wad_compare.py: PLAYPAL, COLORMAP and all 10 E1M1 map lumps are byte-identical. nDoom's WAD is shareware v1.8 with sound/music removed (DEMO1 version byte 108 vs 109; 124 sound/music lumps only in the official WAD). 33 shared lumps differ: demos, status-bar graphics (STBAR, STARMS, STTNUM*), intermission digits (WI*), and floor textures FLOOR4_8, FLOOR5_1, FLOOR5_2 (all used in E1M1, ~every pixel different) and FLOOR5_3 (not used). nDoom's FLOOR5_1 is 4,680 B instead of 4,096.
+Alternatives: Official v1.9 alone (E1M1 floors and status bar would differ from the device); nDoom's WAD alone (PWAD header, no IWAD for ViZDoom to identify the game); finding an official v1.8 shareware IWAD (extra download, same result as the overlay).
+Reason:      The overlay gives training exactly the calculator's pixels with no extra downloads. Bucket 2.6 confirms the rendered frames match, including how ViZDoom handles the odd-sized FLOOR5_1.
+Status:      Active
+
+### D-014: Training environment = ViZDoom 1.2.4 on the cluster, palette-index frames
+Date:        2026-12-21
+Phase/Bucket: 2.5
+Decision:    Train against ViZDoom 1.2.4 (pip wheel, Python 3.10, numpy 1.26.4, pinned in phase2-agent/train/requirements.txt). Frames come as RES_320X200 + DOOM_256_COLORS8 (raw palette indices, same format as nDoom's screens[0]) and go through obs.py, an integer-exact port of agent_obs.c. Buttons map 1:1 onto D-011's bits (MOVE_FORWARD, MOVE_BACKWARD, TURN_LEFT, TURN_RIGHT, MOVE_LEFT, MOVE_RIGHT, ATTACK, USE, SPEED). Rendering matches nDoom: full HUD, weapon, messages; no crosshair, decals or particles. Episode timeout 10,500 tics (D-008). env.py exposes reset()/step() with the Gymnasium 5-tuple but does not subclass Gymnasium.
+Alternatives: ViZDoom 1.3.3 (newer; 1.2.4 installed cleanly and was verified first, upgrade can be its own decision); RGB/GRAY8 screen formats (would need a different grayscale conversion than the device); Gymnasium wrapper class (extra layer we don't need yet).
+Reason:      Verified on compute node delta-slurm1: runs headless, loads both WADs, player spawns at E1M1's start (1056, -3616). Palette-index frames let training reuse the calculator's exact downsample.
+Status:      Active
