@@ -35,16 +35,38 @@ def capture(dev, out_path):
     n = g.get_available_buttons_size()
     idle = [0] * n
 
-    def turn(deg):
+    def press(bit=None, delta=0.0):
         a = [0] * n
-        a[-1] = deg   # ViZDoom: positive delta turns right = Doom angle decreases
+        if bit is not None:
+            a[bit] = 1
+        a[-1] = delta   # ViZDoom: positive delta turns right = Doom angle decreases
         g.make_action(a, 1)
 
+    def angle():
+        return g.get_state().game_variables[2]
+
     g.new_episode()
-    # Turn to the device's angle (two passes: the second fixes rounding).
-    for _ in range(2):
-        cur = g.get_state().game_variables[2]
-        turn(-wrap180(dev.angle_deg - cur))
+    g.make_action(idle, 1)
+    # Turn to the device's angle: real turn buttons while far away (~7 deg/tic),
+    # then the analog delta button for the last few degrees.
+    delta_worked = None
+    for _ in range(200):
+        diff = wrap180(dev.angle_deg - angle())
+        if abs(diff) < 0.05:
+            break
+        if abs(diff) > 8:
+            press(bit=2 if diff > 0 else 3)          # ACT_TURN_L / ACT_TURN_R
+        else:
+            before = angle()
+            press(delta=-diff)
+            if delta_worked is None:
+                delta_worked = abs(wrap180(angle() - before)) > 0.01
+            if not delta_worked:
+                break
+    if delta_worked is False:
+        print("  NOTE: delta turning had no effect; angle left as close as turn buttons get")
+    if g.get_episode_time() >= dev.leveltime:
+        print("  WARNING: turning took past the device tic; animations may be out of phase")
     # Idle until the same level tic, so animated walls/lights are in the same phase.
     while g.get_episode_time() < dev.leveltime:
         g.make_action(idle, 1)

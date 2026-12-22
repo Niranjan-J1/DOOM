@@ -60,6 +60,10 @@ class DoomEnv:
         g.set_render_crosshair(False)
         g.set_render_decals(False)
         g.set_render_particles(False)
+        # Vanilla Doom shows 320x200 stretched to 4:3. ZDoom treats 320x200 as
+        # 16:10 and widens the field of view (Bucket 2.6 found pillars squeezed
+        # toward the centre). Force 4:3 so the view matches nDoom.
+        g.add_game_args("+vid_aspect 3 +vid_nowidescreen 1")
         g.set_available_buttons(BUTTONS + list(extra_buttons))
         for v in game_variables:
             g.add_available_game_variable(v)
