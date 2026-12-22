@@ -51,3 +51,23 @@ the baseline that any trained agent has to beat.
 (*frame skip*). Agents often learn faster with skip 4 because each decision matters
 more and episodes have fewer steps. We use 1 for now to match D-011; frame skip is a
 training-bucket decision.
+
+## Bucket 2.6: the sim-to-real gap
+
+We train in one world (ViZDoom on the cluster) and deploy in another (nDoom on the
+calculator). A policy only learns the images it was shown, so if the training world
+looks different from the real one, a policy that works in training can fail on the
+device. This is the **sim-to-real gap**, a classic RL deployment problem (robots
+trained in simulators hit it all the time).
+
+What we did: captured ground-truth frames on the device, reproduced the exact same
+moment in ViZDoom, and measured the difference at the resolution the agent sees.
+It found a real bug (ViZDoom used a wider field of view) that would have silently
+hurt the deployed agent. After the fix the gap is ~4 gray levels out of 255.
+
+Tools for a gap you can't remove:
+- **Domain randomization**: vary brightness/contrast/noise during training so the
+  policy can't depend on exact pixel values. The real world becomes "just another
+  variation".
+- **Measure on device**: the final test (D-008) runs on the calculator, not in sim,
+  for exactly this reason.

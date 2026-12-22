@@ -113,3 +113,16 @@ Decision:    Train against ViZDoom 1.2.4 (pip wheel, Python 3.10, numpy 1.26.4, 
 Alternatives: ViZDoom 1.3.3 (newer; 1.2.4 installed cleanly and was verified first, upgrade can be its own decision); RGB/GRAY8 screen formats (would need a different grayscale conversion than the device); Gymnasium wrapper class (extra layer we don't need yet).
 Reason:      Verified on compute node delta-slurm1: runs headless, loads both WADs, player spawns at E1M1's start (1056, -3616). Palette-index frames let training reuse the calculator's exact downsample.
 Status:      Active
+
+### D-015: ViZDoom renders 4:3 to match nDoom; measured sim-to-device gap accepted
+Date:        2026-12-22
+Phase/Bucket: 2.6
+Decision:    env.py passes "+vid_aspect 3 +vid_nowidescreen 1" so ViZDoom renders 320x200 with vanilla Doom's 4:3 field of view. With that, the remaining ViZDoom-vs-nDoom difference is accepted for training. Pass threshold for this comparison: 3D-view 64x40 mean difference <= 8 (of 255).
+Evidence:    Two device dumps (P key, agentdumpN.tns) reproduced in ViZDoom at the same position, angle and tic (capture_vizdoom.py), compared with compare_frames.py:
+             - Before the fix (16:10 field of view): spawn view 64x40 mean diff 13.8, 25.5% of full-frame 3D pixels identical. FAIL.
+             - After: spawn view (tic 377, 90.00 deg) 64x40 mean 3.9, max 32, 87.4% within 8; turned view (tic 1290, 146.25 deg) mean 3.5, max 33, 91.7% within 8. Status bar 64x40 mean 1.0-1.2.
+             - obs.py == the calculator's own 64x40 obs on both real device frames (port check OK).
+             Remaining difference: 1-pixel edge rasterization between the two engines (mostly averaged away at 64x40) and the ARMS panel (ViZDoom lights weapon numbers 2-7, nDoom shows only 2).
+Alternatives: Accept the 16:10 view (agent would train on a wider view than it plays); fix the ARMS panel now (small area, not worth it yet); domain randomization (kept in reserve if the policy proves sensitive on device).
+Reason:      The gap is now a few gray levels at the resolution the agent actually sees, well under the threshold.
+Status:      Active
