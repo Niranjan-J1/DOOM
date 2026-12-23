@@ -167,3 +167,8 @@ spots were "walkable" on the map but not in the game. The shaped reward then poi
 optimum). Lesson: a shaping potential must respect the agent's real dynamics, or
 it actively misleads. We found it by running a scripted agent through the real game,
 not by staring at the map.
+
+**...and the objects in it.** Next the oracle stalled against an exploding barrel
+standing in a narrow walkway: walls aren't the only obstacles. Solid decorations
+now count too. (The barrel can also be shot, and a clever agent might learn that,
+but the potential shouldn't *require* it.)

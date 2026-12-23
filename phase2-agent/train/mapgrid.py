@@ -33,6 +33,13 @@ REMOTE_SPECIALS = {2, 16, 29, 42, 50, 61, 63, 75, 76, 86, 90, 103, 105, 106, 107
                    110, 111, 112, 113, 114, 115, 116, 10, 21, 62, 88, 120, 121, 122, 123,
                    23, 38, 60, 82, 84, 36, 37, 70, 71, 98, 102, 19, 45, 83}
 ML_BLOCKING = 0x0001
+# Solid decorations (vanilla Doom thing type -> radius). Monsters are ignored: they
+# move and die. Only things placed on skill 1-2 (THINGS flag 0x1) count.
+SOLID_THINGS = {2035: 10, 70: 10,                       # barrels (2035 can be shot)
+                2028: 16, 48: 16, 30: 16, 31: 16, 32: 16, 33: 16, 35: 16, 36: 16, 37: 16,
+                25: 16, 26: 16, 27: 16, 28: 16, 29: 16, 41: 16, 42: 16, 43: 16, 44: 16,
+                45: 16, 46: 16, 47: 16, 54: 32, 55: 16, 56: 16, 57: 16, 85: 16, 86: 16}
+SKILL_EASY = 0x0001
 
 
 # ---------------------------------------------------------------- WAD parsing
@@ -171,8 +178,14 @@ def build(wad_path, name="E1M1"):
     pos = lambda cx, cy: (x0 + cx * CELL, y0 + cy * CELL)
     sec = [sector_of_point(m, *pos(i % w, i // w)) for i in range(w * h)]
 
+    solid = [(t[0], t[1], SOLID_THINGS[t[3]]) for t in m["things"]
+             if t[3] in SOLID_THINGS and (t[4] & SKILL_EASY)]
+
     def has_clearance(i):
         px, py = pos(i % w, i // w)
+        for tx, ty, tr in solid:
+            if abs(px - tx) < RADIUS + tr and abs(py - ty) < RADIUS + tr:
+                return False                    # Doom collision boxes are square
         bx0, by0 = int(px // BIN), int(py // BIN)
         for bx in (bx0 - 1, bx0, bx0 + 1):
             for by in (by0 - 1, by0, by0 + 1):
