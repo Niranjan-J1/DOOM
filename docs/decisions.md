@@ -134,6 +134,7 @@ Decision:    The training reward (wired up in 2.8) uses Phi(s) = -walking_distan
 Evidence:    E1M1: grid 286x176, 14,775 reachable cells, spawn (1056, -3616) -> exit walking distance 4,765 units; picture shows the real route (start room -> nukage room -> zigzag room -> stairs -> exit room), no leaks outside the map.
 Alternatives: Straight-line distance to the exit (pulls the agent into walls); hand-placed waypoints (cruder, gets stuck between checkpoints); curiosity/exploration bonus with no shaping (kept as a later comparison experiment); BFS with 4 neighbours (staircase paths, distorts diagonal progress); Bellman-Ford (only needed for negative costs; slower).
 Reason:      Potential-based shaping (Ng, Harada & Russell 1999) gives a dense signal without changing which policy is optimal and can't be farmed by looping: any path back to the same cell nets zero shaping reward.
+Note (2026-12-23, Bucket 2.8): added player-radius clearance (grid points within 16 units of a solid wall are off-limits), because the 2.8 oracle agent stalled where the map allowed gaps narrower than the player's 32-unit body. New E1M1 numbers: 12,956 reachable cells, spawn -> exit 4,813 units. The spawn room's east side into the big room is a window (line 29, impassable flag), so the route correctly goes via the north corridor.
 Status:      Active
 
 ### D-017: Training reward weights and shaping form

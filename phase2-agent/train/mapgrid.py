@@ -23,6 +23,8 @@ import zlib
 CELL = 16            # grid spacing in map units (player radius is 16)
 STEP_UP = 24         # max step-up (vanilla Doom)
 PLAYER_H = 56        # player height: minimum headroom
+RADIUS = 16          # player radius: grid points closer than this to a solid wall
+                     # are off-limits (the player's body can't be there; 2.8 oracle got stuck)
 EXIT_SPECIALS = {11, 51, 52, 124, 197}     # exit switch/line types (11 = E1M1's)
 # Door specials: sectors behind these lines are treated as open (agent can USE them).
 DOOR_SPECIALS = {1, 26, 27, 28, 31, 32, 33, 34, 117, 118}
@@ -81,6 +83,14 @@ def sector_of_point(m, x, y):
 # ---------------------------------------------------------------- geometry
 def _ccw(ax, ay, bx, by, cx, cy):
     return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+
+def point_seg_dist(px, py, a, b):
+    ax, ay = a; bx, by = b
+    vx, vy = bx - ax, by - ay
+    L2 = vx * vx + vy * vy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / L2))
+    return math.hypot(px - (ax + t * vx), py - (ay + t * vy))
 
 
 def segments_cross(p1, p2, q1, q2):
@@ -161,6 +171,17 @@ def build(wad_path, name="E1M1"):
     pos = lambda cx, cy: (x0 + cx * CELL, y0 + cy * CELL)
     sec = [sector_of_point(m, *pos(i % w, i // w)) for i in range(w * h)]
 
+    def has_clearance(i):
+        px, py = pos(i % w, i // w)
+        bx0, by0 = int(px // BIN), int(py // BIN)
+        for bx in (bx0 - 1, bx0, bx0 + 1):
+            for by in (by0 - 1, by0, by0 + 1):
+                for k in bins.get((bx, by), ()):
+                    if point_seg_dist(px, py, *blockers[k]) < RADIUS:
+                        return False
+        return True
+    clear = [has_clearance(i) for i in range(w * h)]
+
     def blocked_line(p, q):
         seen = set()
         for bx in range(int(min(p[0], q[0]) // BIN), int(max(p[0], q[0]) // BIN) + 1):
@@ -174,6 +195,8 @@ def build(wad_path, name="E1M1"):
 
     def can_move(a, b):
         """Can the player walk from cell index a to cell index b?"""
+        if not clear[a] or not (clear[b] or b in source_set):
+            return False
         fa, ca = heights(sec[a]); fb, cb = heights(sec[b])
         if fb - fa > STEP_UP:
             return False
@@ -193,6 +216,7 @@ def build(wad_path, name="E1M1"):
             if math.hypot(px - mx, py - my) <= 48 and _ccw(ax, ay, bx, by, px, py) < 0:
                 sources.append((math.hypot(px - mx, py - my), i))
 
+    source_set = {i for _, i in sources}
     # Dijkstra from the exit over reversed edges: dist[n] = min(dist[c] + cost) if n -> c.
     INF = float("inf")
     dist = [INF] * (w * h)
@@ -237,7 +261,7 @@ def load(out_dir):
     return DistanceMap(meta["x0"], meta["y0"], meta["w"], meta["h"], dist)
 
 
-def save_png(path, dmap, m, exits, start, scale=3):
+def save_png(path, dmap, m, exits, start, scale=3, trace=None):
     w, h = dmap.w * scale, dmap.h * scale
     dmax = max(dmap.dist) or 1
     px = [[(0, 0, 0)] * w for _ in range(h)]
@@ -278,6 +302,10 @@ def save_png(path, dmap, m, exits, start, scale=3):
             for xx in range(X - r, X + r + 1):
                 if 0 <= xx < w and 0 <= yy < h:
                     px[yy][xx] = c
+    if trace:                                   # agent path: cyan dots, end = magenta
+        for x, y in trace:
+            dot(x, y, (0, 255, 255), r=1)
+        dot(*trace[-1], (255, 0, 255), r=3)
     dot(*start, (0, 255, 0))
 
     raw = b"".join(b"\0" + bytes(v for p in row for v in p) for row in px)

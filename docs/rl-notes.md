@@ -159,3 +159,11 @@ If any of them scores well, RL *will* find it. This is the reward-hacking proble
 distance map. That's acting greedily with respect to the optimal value function:
 π(s) = argmaxₐ [r + V*(s′)]. It shows the map leads to the exit, and it's the
 behaviour we hope PPO discovers from pixels alone.
+
+**The map must match the body.** The first distance map treated the player as a point.
+Doom's player is a 16-unit-radius circle, so gaps under 32 units and wall-hugging
+spots were "walkable" on the map but not in the game. The shaped reward then pointed
+"downhill" into places the player can't reach: a reward-created dead end (a local
+optimum). Lesson: a shaping potential must respect the agent's real dynamics, or
+it actively misleads. We found it by running a scripted agent through the real game,
+not by staring at the map.

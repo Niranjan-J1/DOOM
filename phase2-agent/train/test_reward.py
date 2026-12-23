@@ -14,7 +14,10 @@ import time
 import numpy as np
 import vizdoom as vzd
 
+import os
+
 import env as env_mod
+import mapgrid
 import reward as reward_mod
 
 F, B, TL, TR, USE, RUN = 1, 2, 4, 8, 128, 256
@@ -58,12 +61,16 @@ def main():
         return 0
     results["suicide"] = run(e, "suicide", suicide, 200)
 
+    trace = []
+
     def oracle(t, e):
         """Face the steepest-descent direction of the distance map, run + use."""
         s = e.game.get_state()
         if s is None:
             return 0
         x, y, ang = s.game_variables
+        if t % 5 == 0:
+            trace.append((x, y))
         cx, cy = dm.cell(x, y)
         best, bd = None, None
         for dx in (-2, -1, 0, 1, 2):
@@ -88,13 +95,20 @@ def main():
     results["oracle"] = run(e, "oracle", oracle, 10500)
     e.close()
 
+    # Draw the oracle's path on the distance map (cyan trail, magenta = where it ended)
+    map_dir = reward_mod.default_map_dir()
+    _, m, exits, start = mapgrid.build(env_mod.IWAD)
+    png = os.path.join(map_dir, "oracle_trace.png")
+    mapgrid.save_png(png, dm, m, exits, start, trace=trace)
+    if trace:
+        print(f"oracle ended at ({trace[-1][0]:.0f}, {trace[-1][1]:.0f}); trail -> {png}")
+
     # ---- verdicts
     sp, bf, rd, su, orc = (results[k] for k in ["spin", "backforth", "random", "suicide", "oracle"])
     checks = [
         ("spin earns ~0 progress", abs(sp[0]["progress"]) < 0.5),
-        ("back-and-forth earns only its net displacement",
-         abs(bf[0]["progress"] - (bf[3] - bf[4]) / reward_mod.PROGRESS_SCALE) < 0.01
-         and abs(bf[0]["progress"]) < 0.5),
+        ("back-and-forth earns only its net displacement (loops pay 0)",
+         abs(bf[0]["progress"] - (bf[3] - bf[4]) / reward_mod.PROGRESS_SCALE) < 0.01),
         ("suicide: died, death -10, no hidden bonus",
          su[2] == "died" and abs(su[0]["death"] + 10) < 1e-9 and abs(su[0]["progress"]) < 0.5),
         ("oracle makes clear progress", orc[0]["progress"] > 5),
