@@ -84,8 +84,9 @@ def main():
             return F | RUN | (USE if t % 16 == 0 else 0)
         want = math.degrees(math.atan2(best[1], best[0]))
         err = (want - ang + 180) % 360 - 180
-        # Tap USE (every 16 tics), don't hold it: pressing USE on an opening door
-        # closes it again (Bucket 2.8: the oracle kept shutting a door on itself).
+        # Tap USE (every 16 tics), don't hold it: Doom only acts on a USE *press*
+        # (up -> down). Held from the start, the one press happened at the spawn and
+        # the oracle stalled at the first door (Bucket 2.8).
         act = RUN | (USE if t % 16 == 0 else 0)
         if err > 10:
             act |= TL

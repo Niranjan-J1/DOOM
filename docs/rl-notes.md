@@ -173,8 +173,14 @@ standing in a narrow walkway: walls aren't the only obstacles. Solid decorations
 now count too. (The barrel can also be shot, and a clever agent might learn that,
 but the potential shouldn't *require* it.)
 
-**Holding vs tapping a button.** The oracle pressed USE every tic. In Doom, pressing
-USE on a door that is already opening closes it again, so it kept shutting the door
-on itself. The PPO agent will face the same trap: with one action per tic, "USE" must
-be *tapped*. That's an argument for frame skip (one decision per few tics) and for
-thinking about which button combinations the action set offers (Bucket 2.9).
+**Holding vs tapping a button.** The oracle held USE on every tic and stalled at the
+first door. Doom only acts on USE when the button goes from *up to down* (a "press");
+holding it does nothing more. The oracle's one press happened at the spawn, with
+nothing in reach, so it never pressed again at the door. Tapping (press, release,
+press) fixed it. The PPO agent faces the same mechanic: opening a door needs a USE
+press *while facing the door*, which shapes the action set and frame skip (Bucket 2.9).
+(An earlier version of this note blamed a door-closing toggle; that was wrong.)
+
+**Validated end to end.** With taps, the oracle walked spawn → 187 units from the exit
+in 55 s (+46.3 of ~48 possible progress), then died to monsters it never shot at.
+Navigation alone isn't enough: the agent must also deal with enemies.
