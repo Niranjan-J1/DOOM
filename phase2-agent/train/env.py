@@ -16,6 +16,7 @@ import numpy as np
 import vizdoom as vzd
 
 import obs as obs_mod
+import reward as reward_mod
 
 DATA = os.environ.get("NSPIRE_DOOM_DATA", "/mnt/wato-drive2/niran12/nspire-doom")
 IWAD = os.path.join(DATA, "wads", "doom1.wad")         # official v1.9 (base game)
@@ -39,9 +40,12 @@ TIMEOUT_TICS = 5 * 60 * TIC_RATE   # D-008: 5 minutes of game time
 
 
 class DoomEnv:
-    def __init__(self, seed=None, extra_buttons=(), game_variables=()):
-        """extra_buttons / game_variables: for tools like capture_vizdoom.py
-        (e.g. TURN_LEFT_RIGHT_DELTA, POSITION_X). Training uses neither."""
+    def __init__(self, seed=None, extra_buttons=(), game_variables=(), reward="shaped",
+                 map_dir=None):
+        """reward: "shaped" (D-017, training default) or "sparse" (+1 at the exit only;
+        for comparison experiments). extra_buttons / game_variables: for tools like
+        capture_vizdoom.py; they come after POSITION_X, POSITION_Y in game_variables.
+        The agent's observation never includes game variables (D-008)."""
         g = vzd.DoomGame()
         g.set_doom_game_path(IWAD)
         g.set_doom_scenario_path(PWAD)
@@ -65,7 +69,8 @@ class DoomEnv:
         # toward the centre). Force 4:3 so the view matches nDoom.
         g.add_game_args("+vid_aspect 3 +vid_nowidescreen 1")
         g.set_available_buttons(BUTTONS + list(extra_buttons))
-        for v in game_variables:
+        # Position: used only by the reward (PC side), never shown to the agent.
+        for v in [vzd.GameVariable.POSITION_X, vzd.GameVariable.POSITION_Y] + list(game_variables):
             g.add_available_game_variable(v)
         g.set_episode_timeout(TIMEOUT_TICS)
         g.set_mode(vzd.Mode.PLAYER)
@@ -75,17 +80,24 @@ class DoomEnv:
         self.game = g
         self.lut = obs_mod.luma_table(obs_mod.read_playpal(PWAD))
         self.last_frame = None
+        self.reward_mode = reward
+        self.shaper = reward_mod.ShapedReward(map_dir or reward_mod.default_map_dir()) \
+            if reward == "shaped" else None
 
     def _observe(self):
+        """Returns (obs, (x, y) or None)."""
         state = self.game.get_state()
         if state is None:                      # episode over: no new frame
-            return np.zeros((obs_mod.OBS_H, obs_mod.OBS_W), np.uint8)
+            return np.zeros((obs_mod.OBS_H, obs_mod.OBS_W), np.uint8), None
         self.last_frame = state.screen_buffer  # (200, 320) palette indices
-        return obs_mod.downsample(self.last_frame, self.lut)
+        x, y = state.game_variables[0], state.game_variables[1]
+        return obs_mod.downsample(self.last_frame, self.lut), (x, y)
 
     def reset(self):
         self.game.new_episode()
-        return self._observe()
+        ob, pos = self._observe()
+        self.dist = self.shaper.reset(*pos) if self.shaper else None
+        return ob
 
     def step(self, action_bits):
         """Apply one action bitmask for one tic (D-011)."""
@@ -96,13 +108,19 @@ class DoomEnv:
         dead = self.game.is_player_dead()
         timed_out = done and self.game.get_episode_time() >= TIMEOUT_TICS
         exited = done and not dead and not timed_out
-        # Placeholder reward (Bucket 2.5): +1 only for reaching the exit.
-        # Deliberately sparse; reward design is its own bucket.
-        reward = 1.0 if exited else 0.0
+        ob, pos = self._observe()
+        info = {"exited": exited, "dead": dead, "tic": self.game.get_episode_time()}
+        if self.shaper:
+            reward, parts = self.shaper.step(pos[0] if pos else None, pos[1] if pos else None,
+                                             exited, dead)
+            info["parts"] = parts
+            info["dist"] = self.shaper.prev          # walking distance to exit (units)
+        else:
+            reward = 1.0 if exited else 0.0          # sparse (Bucket 2.5 placeholder)
+        info["pos"] = pos
         terminated = exited or dead            # the episode really ended
         truncated = timed_out                  # cut off by the time limit
-        info = {"exited": exited, "dead": dead, "tic": self.game.get_episode_time()}
-        return self._observe(), reward, terminated, truncated, info
+        return ob, reward, terminated, truncated, info
 
     def close(self):
         self.game.close()

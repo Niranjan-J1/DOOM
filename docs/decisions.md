@@ -135,3 +135,20 @@ Evidence:    E1M1: grid 286x176, 14,775 reachable cells, spawn (1056, -3616) -> 
 Alternatives: Straight-line distance to the exit (pulls the agent into walls); hand-placed waypoints (cruder, gets stuck between checkpoints); curiosity/exploration bonus with no shaping (kept as a later comparison experiment); BFS with 4 neighbours (staircase paths, distorts diagonal progress); Bellman-Ford (only needed for negative costs; slower).
 Reason:      Potential-based shaping (Ng, Harada & Russell 1999) gives a dense signal without changing which policy is optimal and can't be farmed by looping: any path back to the same cell nets zero shaping reward.
 Status:      Active
+
+### D-017: Training reward weights and shaping form
+Date:        2026-12-23
+Phase/Bucket: 2.8
+Decision:    env.py default reward = progress + exit + death + time, per tic:
+             progress = (dist_before - dist_after) / 100 (whole route ~ +47.7);
+             exit = +50; death = -10; time = -0.0005 (full timeout -5.25).
+             Shaping uses the gamma=1 form Phi(s') - Phi(s) with Phi = -dist/100, and no shaping on the final tic.
+             Distance is a bilinear blend of the reachable surrounding grid points (smooth next to walls).
+             env.py also offers reward="sparse" (+1 at exit) for comparison experiments.
+             Reward parts are returned in info["parts"] for logging.
+Alternatives: Textbook gamma*Phi(s') - Phi(s) (pays (gamma-1)*Phi per tic for being far away, and with Phi(terminal)=0 pays ~+47.7 for dying at spawn: policy-invariant in theory, confusing in practice);
+              nearest-grid-point lookup (up to ~30-unit jumps next to walls);
+              larger time penalty (could make dying early look attractive vs. a long timeout).
+Reason:      Loops net exactly 0 (telescoping), dying has no hidden bonus, the exit is worth more than merely getting close, and a gentle time cost prefers faster routes.
+             Laptop unit tests: out-and-back path nets 0.000000000; death tic = -10.0005; in-map 4-unit steps change distance by at most 7.9 units.
+Status:      Active (weights may be retuned during training; any change gets a new entry)

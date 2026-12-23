@@ -1,7 +1,7 @@
 Current phase:   2
-Current bucket:  2.7 — Walking-distance map of E1M1 (reward shaping) — awaiting test
-Last result:     2.6 passed: with 4:3 view (D-015), ViZDoom vs device 64×40 mean diff 3.9 / 3.5 (spawn / turned), port check OK on real device frames
-Next bucket:     2.8 — Shaped reward in env.py + exploit tests (spin, back-and-forth, random)
+Current bucket:  2.8 — Shaped reward in env.py + exploit tests — awaiting test
+Last result:     2.7 passed: cluster (official WAD) matches laptop exactly — 286×176 grid, 14,775 reachable, spawn→exit 4,765 units
+Next bucket:     2.9 — First PPO training run (frame stack, frame skip, action set)
 Backlog:
 - First RL training run (PPO, single readable file), after 2.8
 - Learning experiment: no shaping + curiosity bonus vs shaped reward (compare)

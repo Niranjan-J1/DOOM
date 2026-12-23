@@ -29,8 +29,7 @@ def capture(dev, out_path):
     e = env_mod.DoomEnv(
         seed=0,
         extra_buttons=[vzd.Button.TURN_LEFT_RIGHT_DELTA],
-        game_variables=[vzd.GameVariable.POSITION_X, vzd.GameVariable.POSITION_Y,
-                        vzd.GameVariable.ANGLE])
+        game_variables=[vzd.GameVariable.ANGLE], reward="sparse")   # vars: X, Y, ANGLE
     g = e.game
     n = g.get_available_buttons_size()
     idle = [0] * n

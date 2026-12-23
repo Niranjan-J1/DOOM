@@ -1,6 +1,30 @@
 # RL notes: concepts as they show up in this project
 
-Short notes, one section per bucket, tied to our own code.
+Short notes tied to our own code. The **concept map** below is the big picture
+(simple + math + why); the per-bucket sections after it add detail as we build.
+
+**Goal (D-008):** a tiny net on the calculator, seeing only 64×40 grayscale pixels,
+reaches E1M1's exit in at least 1 of 5 runs within 5 minutes, no PC connected.
+
+## Concept map
+
+| # | Concept | Simple | Math | In our code | Why it serves the goal |
+|---|---|---|---|---|---|
+| 1 | MDP / agent–env loop | See screen, press buttons, get scored, repeat | (S, A, P, R, γ); sₜ → aₜ → rₜ, sₜ₊₁ | `env.py` reset/step | RL needs an environment to learn in |
+| 2 | POMDP (partial observability) | Agent only sees a blurry picture | oₜ = O(sₜ); memory via frame stack | `obs.py` 64×40 (D-012) | Pixels-only rule; model must cope |
+| 3 | Policy | The brain: picture → buttons | π_θ(a∣o) | tiny CNN (later) | This is what runs on the calculator |
+| 4 | Return & discount | Total future reward, far counts less | Gₜ = Σ γᵏ rₜ₊ₖ; maximise J = E[G₀] | `smoke_env.py` prints returns | "Max return" must equal "exit fast" |
+| 5 | Terminated vs truncated | Real end vs clock ran out | after truncation bootstrap rₜ + γV(sₜ₊₁) | `env.py` flags | Honest learning with a 5-min cap |
+| 6 | Baseline | What does random get? | E[G] under π = uniform | random agent = 0 | Floor for every training curve |
+| 7 | Sparse reward, exploration, credit assignment | Exit-only reward is never found | p(exit) ≈ 0 ⇒ no gradient; credit ∝ γ^(T−t) | placeholder reward (2.5) | The main obstacle 2.7–2.8 remove |
+| 8 | Value function & Bellman eq. | "How good is it here?" = walk distance | V*(s) = maxₐ E[r + γV*(s′)]; dist = minₙ[c + dist(n)] | `mapgrid.py` (D-016) | A perfect "how close?" measure |
+| 9 | Potential-based shaping | Reward getting closer, charge for getting farther; loops pay 0 | F = Φ(s′) − Φ(s); Σ telescopes to Φ(s_T) − Φ(s₀) | `reward.py` (D-017) | Dense signal without changing "winning" |
+| 10 | Privileged info in reward | Scorekeeper sees the map; player doesn't | r = R(s,…), a ~ π(·∣o) | position only in reward | Strong signal, pixels-only kept |
+| 11 | Sim-to-real gap | Train world must look like real world | p_sim(o) vs p_real(o); domain randomization | frame dumps, D-015 | Pass test runs on the calculator |
+| 12 | Sample efficiency | RL needs many tries; speed matters | 10⁶–10⁸ steps; frame skip k, N parallel envs | 904 tics/s | Hours vs weeks of training |
+| 13 | PPO (next) | Make better-than-expected actions likelier, a little at a time | ∇J = E[∇log π · Â]; clip(ρ, 1±ε) | (later) | The learning algorithm |
+| 14 | Curiosity (experiment) | Reward surprise instead of a map | r_int = ‖f̂(o,a) − φ(o′)‖² | (backlog) | Compare: what does shaping buy? |
+| 15 | Deployment | Net must survive int8 + time budget | quantisation, distillation | (later) | Last step to the pass test |
 
 ## Bucket 2.5: the environment
 
@@ -105,3 +129,33 @@ are one-way. Dijkstra runs from the exit over *reversed* edges to get
 exactly on wall lines (Doom walls lie on multiples of 8/16), and "touching" didn't
 count as "crossing". The picture caught it instantly. Visualize every reward signal
 before training on it.
+
+## Bucket 2.8: the reward in code, and trying to cheat it
+
+**Reward decomposition.** Each tic's reward is a sum of named parts:
+`progress` (shaping), `exit` (+50), `death` (−10), `time` (−0.0005). `env.step()`
+returns the parts in `info["parts"]`, so training logs show *why* the agent scores.
+When an agent does something weird, the parts usually reveal the reason.
+
+**The γ trap in potential-based shaping.** The theorem uses F = γΦ(s′) − Φ(s). With
+Φ = −dist/100 (negative) and γ = 0.99, standing still pays (γ−1)Φ ≈ +0.48 per tic at
+the spawn, and if Φ(terminal) = 0 then dying at the spawn pays ≈ +47.7. In theory
+these cancel (every policy gets the same constant added), so the optimal policy is
+unchanged; in practice they're huge noisy signals that slow learning and look like
+bugs. We use F = Φ(s′) − Φ(s) and skip shaping on the final tic: loops still net
+exactly 0, death has no bonus. Trade-off: strict policy invariance only holds for
+γ = 1, but with γ close to 1 the bias is tiny.
+
+**Smoothness matters.** Snapping to the nearest grid point made the reward jump by
+~30 units next to walls: a jittery signal the agent might learn to exploit by
+wiggling. Bilinear blending of the reachable corners keeps every realistic step's
+change ≤ ~8 units for a ≤ 5.7-unit move.
+
+**Adversarial testing of a reward.** Before training, try the cheap cheats yourself
+(`test_reward.py`): spin in place, walk back and forth, act randomly, kill yourself.
+If any of them scores well, RL *will* find it. This is the reward-hacking problem.
+
+**Greedy on V\* is a policy.** The "oracle" test agent just walks downhill on the
+distance map. That's acting greedily with respect to the optimal value function:
+π(s) = argmaxₐ [r + V*(s′)]. It shows the map leads to the exit, and it's the
+behaviour we hope PPO discovers from pixels alone.
