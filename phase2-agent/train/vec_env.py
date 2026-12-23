@@ -34,8 +34,10 @@ def _worker(remote, seed, env_kwargs):
                 ep["length"] += 1
                 out = {"final_obs": info.get("final_obs")}
                 if term or trunc:
+                    pos = info.get("end_pos") or (None, None)
                     out["episode"] = dict(ep, exit=bool(info["exited"]), death=bool(info["dead"]),
-                                          timeout=bool(trunc))
+                                          timeout=bool(trunc), x=pos[0], y=pos[1],
+                                          dist=info.get("end_dist"))
                     obs = e.reset()
                     ep = {"return": 0.0, "progress": 0.0, "length": 0}
                 remote.send((obs, r, term, trunc, out))

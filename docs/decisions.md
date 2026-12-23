@@ -175,3 +175,12 @@ Decision:    Actions: 10 combos, each a D-011 bitmask: fwd+run, fwd+run+left, fw
 Alternatives: all 512 bitmasks (mostly useless combos, slow exploration); frame skip 1 (4x more decisions, harder credit assignment, USE needs press/release); single frame (can't see motion); recurrent network (more state on device, harder to quantise); bigger CNN (budget).
 Reason:      Smallest setup that can see motion, act sensibly and fit the calculator, using PPO's standard, well-tested defaults so the first run isolates "does it learn" from tuning questions.
 Status:      Active
+
+### D-020: PPO learning rate 2.5e-4 -> 5e-4; first full run = 50M tics over two chained 2 h jobs
+Date:        2026-12-23
+Phase/Bucket: 2.9
+Decision:    ppo.py default lr = 5e-4 (still decays linearly to 0). Full run "full1": --total-tics 50,000,000, two sbatch jobs chained with --dependency=afterany, same run name, so job 2 resumes from job 1's checkpoint (tests D-002 resume for real). episodes.csv now logs each episode's end position and walking distance to the exit; plot_deaths.py maps them.
+Evidence:    smoke1 (3M tics, lr 2.5e-4): approx KL ~0.0005-0.001 per update (PPO typically runs 0.005-0.02), so updates were very conservative; progress 15 -> 31 of ~48, deaths 0.65 -> 0.92, no exits, still improving when lr reached 0.
+Alternatives: keep 2.5e-4 (slow); 1e-3 (risk of unstable updates in one jump); one 2 h job (~28M tics, no resume test).
+Reason:      Doubling is a moderate step with lots of KL headroom; watch that KL stays below ~0.02. Death locations decide the 2.10 fix (monster reward, auxiliary enemy task, or just more training).
+Status:      Active

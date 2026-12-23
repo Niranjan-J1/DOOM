@@ -274,7 +274,7 @@ def load(out_dir):
     return DistanceMap(meta["x0"], meta["y0"], meta["w"], meta["h"], dist)
 
 
-def save_png(path, dmap, m, exits, start, scale=3, trace=None):
+def save_png(path, dmap, m, exits, start, scale=3, trace=None, points=None):
     w, h = dmap.w * scale, dmap.h * scale
     dmax = max(dmap.dist) or 1
     px = [[(0, 0, 0)] * w for _ in range(h)]
@@ -319,6 +319,8 @@ def save_png(path, dmap, m, exits, start, scale=3, trace=None):
         for x, y in trace:
             dot(x, y, (0, 255, 255), r=1)
         dot(*trace[-1], (255, 0, 255), r=3)
+    for x, y, c in points or ():                # markers, e.g. where episodes ended
+        dot(x, y, c, r=2)
     dot(*start, (0, 255, 0))
 
     raw = b"".join(b"\0" + bytes(v for p in row for v in p) for row in px)

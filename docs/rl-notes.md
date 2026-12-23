@@ -258,3 +258,22 @@ Doom agents by also training the network to *predict* game facts (e.g. "is an en
 visible?") from engine labels. Labels are used only as an extra training loss; at
 play time the net still sees only pixels, so D-008 holds. A cheap way to make the
 tiny CNN learn to notice monsters.
+
+## Bucket 2.9: reading the first learning curve (smoke1, 3M tics, 13 min)
+
+- **Plateau, then breakout.** Return sat at ~5 from 0.3M to 1.5M tics, then climbed
+  to ~20. Long flat stretches followed by a jump are normal in RL: the agent is
+  slowly discovering something (a route through a room) before it pays off.
+- **Progress 15 → 31 of ~48.** It walks two-thirds of the route.
+- **Deaths 0.65 → 0.92, timeouts 0.38 → 0.08.** It stopped wandering until the clock
+  ran out and instead pushes deep and dies. That is *rational under our reward*:
+  +31 progress − 10 death beats surviving near the start. The −10 only starts to
+  "bite" once surviving is the only way to get more progress (or the +50 exit).
+  Reward design always encodes trade-offs like this; watch which one the agent picks.
+- **The flattening at the end is the learning rate, not convergence:** lr decays
+  linearly to 0 by the last update, so learning stops by design.
+- **KL ≈ 0.0005-0.001 is very small** (PPO typically runs 0.005-0.02): each update
+  barely moves the policy, so a higher learning rate should learn faster. Entropy
+  2.30 → ~1.7: becoming more decisive without collapsing.
+- **One run is one sample.** RL results vary a lot between seeds; conclusions firm
+  up only when they repeat.

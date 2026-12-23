@@ -28,6 +28,10 @@ import agent_env
 from model import TinyActorCritic, budget
 from vec_env import VecEnv
 
+def _r(v):
+    return "" if v is None else round(float(v), 1)
+
+
 REWARD_SCALE = 10.0   # rewards / 10 inside PPO only (keeps value targets ~O(1)); logs stay raw
 
 
@@ -37,7 +41,7 @@ def parse_args():
     p.add_argument("--total-tics", type=int, default=20_000_000)
     p.add_argument("--num-envs", type=int, default=8)
     p.add_argument("--rollout", type=int, default=128, help="decisions per env per update")
-    p.add_argument("--lr", type=float, default=2.5e-4)
+    p.add_argument("--lr", type=float, default=5e-4)   # D-020 (smoke1 KL ~0.0005: room to grow)
     p.add_argument("--gamma", type=float, default=0.99)
     p.add_argument("--lam", type=float, default=0.95)
     p.add_argument("--clip", type=float, default=0.1)
@@ -102,7 +106,8 @@ def main():
         prog_w.writerow(["update", "tics", "hours", "tics_per_s", "episodes", "ret_mean",
                          "progress_mean", "exit_rate", "death_rate", "timeout_rate", "len_mean",
                          "pg_loss", "v_loss", "entropy", "approx_kl", "clipfrac", "lr"])
-        ep_w.writerow(["tics", "return", "progress", "exit", "death", "timeout", "length"])
+        ep_w.writerow(["tics", "return", "progress", "exit", "death", "timeout", "length",
+                       "x", "y", "dist"])
 
     print(f"device {device} | {N} envs x {T} decisions = {batch} per update | "
           f"{n_updates} updates for {a.total_tics:,} tics", flush=True)
@@ -156,7 +161,8 @@ def main():
                     new_eps += 1
                     ep_w.writerow([(state["decisions"] + (t + 1) * N) * agent_env.FRAME_SKIP,
                                    round(e["return"], 3), round(e["progress"], 3), int(e["exit"]),
-                                   int(e["death"]), int(e["timeout"]), e["length"]])
+                                   int(e["death"]), int(e["timeout"]), e["length"],
+                                   _r(e["x"]), _r(e["y"]), _r(e["dist"])])
 
         # ---- 3. advantages with GAE (lambda trades bias vs variance)
         with torch.no_grad():

@@ -1,8 +1,9 @@
 Current phase:   2
-Current bucket:  2.9 — First PPO training run — in progress (code written, awaiting smoke run)
-Last result:     2.8 passed: spin 0.000, loops pay only net displacement, suicide -10 no bonus, random small; oracle walked to 187 units from exit (+46.3), then died to monsters
+Current bucket:  2.9 — First PPO training run — in progress (smoke1 done; full1 next)
+Last result:     smoke1 (3M tics, 13 min): progress 31/48 (pass target +10), deaths 0.92, no exits, KL tiny -> lr doubled (D-020)
 Next bucket:     2.10 — Tune training until the agent exits E1M1 in ViZDoom
 Backlog:
+- Auxiliary 'enemy visible' prediction task (Lample & Chaplot 2017) if monsters stall it
 - Learning experiment: no shaping + curiosity bonus vs shaped reward (compare)
 - (minor) ARMS panel differs between ViZDoom and nDoom (D-015)
 - (if needed) domain randomization if the policy is sensitive on device

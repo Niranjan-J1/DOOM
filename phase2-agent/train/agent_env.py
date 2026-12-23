@@ -40,12 +40,14 @@ class AgentEnv:
     def __init__(self, seed=None, **env_kwargs):
         self.env = env_mod.DoomEnv(seed=seed, **env_kwargs)
         self.frames = deque(maxlen=FRAME_STACK)
+        self.last_pos = None      # last known (x, y): where the episode ended (deaths map)
 
     def _stack(self):
         return np.stack(self.frames, axis=0)            # (4, 40, 64) uint8
 
     def reset(self):
         ob = self.env.reset()
+        self.last_pos = None
         for _ in range(FRAME_STACK):                    # start with 4 copies of frame 1
             self.frames.append(ob)
         return self._stack()
@@ -59,11 +61,16 @@ class AgentEnv:
             total += r
             for k, v in info.get("parts", {}).items():
                 parts[k] += v
+            if info.get("pos") is not None:
+                self.last_pos = info["pos"]
             if terminated or truncated:
                 break
         if not (terminated or truncated):
             self.frames.append(ob)                      # episode over: no new frame to add
         info["parts"] = parts
+        if terminated or truncated:
+            info["end_pos"] = self.last_pos
+            info["end_dist"] = self.env.shaper.prev if self.env.shaper else None
         obs = self._stack()
         if truncated:
             info["final_obs"] = obs

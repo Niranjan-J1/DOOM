@@ -59,3 +59,10 @@ Same `<run-name>` again resumes from `<run-name>/checkpoint.pt`.
   games got the same `+viz_instance_id` (check with `srun --jobid <id> --overlap ps -eo cmd | grep viz_instance_id`).
   Fixed in vec_env.py (games start 1.1 s apart, 60 s answer timeout), Bucket 2.9.
 - Disk quota exceeded on pip install: venv lives on /mnt/wato-drive2 (see one-time setup).
+
+### Long runs (chained jobs)
+```bash
+J1=$(sbatch --parsable train.sbatch full1 --total-tics 50000000)
+sbatch --dependency=afterany:$J1 train.sbatch full1 --total-tics 50000000   # resumes full1
+python plot_deaths.py /mnt/wato-drive2/niran12/nspire-doom/runs/full1      # -> deaths.png
+```
