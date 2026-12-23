@@ -71,3 +71,37 @@ Tools for a gap you can't remove:
   variation".
 - **Measure on device**: the final test (D-008) runs on the calculator, not in sim,
   for exactly this reason.
+
+## Bucket 2.7: reward shaping and value functions
+
+**Sparse vs dense.** "+1 at the exit" is *sparse*: almost every episode returns 0, so
+there's nothing to learn from. A *dense* reward gives feedback every step.
+
+**Shaping done safely.** Pick a *potential* Phi(s) that says how good a state looks,
+and add `Phi(s') - Phi(s)` to each step's reward. We use Phi = -(walking distance to
+the exit). Stepping closer earns a little, stepping away costs the same amount.
+Theorem (Ng, Harada & Russell 1999): this kind of shaping never changes which policy
+is optimal, because over any path the shaping terms telescope to
+`Phi(end) - Phi(start)`. Consequence: loops are worthless. Walk away and come back
+and you net exactly 0. Contrast a naive "+0.01 per step moved" reward, which an agent
+would farm by running in circles forever.
+
+**Why walking distance, not straight-line.** E1M1 winds. Straight-line distance says
+the wall nearest the exit is "close", so a shaped agent would get stuck pressed
+against it: a *local optimum* the reward created.
+
+**Shortest paths = value functions.** The distance map satisfies a Bellman equation:
+`dist(cell) = min over neighbours [ step_cost + dist(neighbour) ]`. That's exactly the
+optimal value function for a "know the map, reach the exit" problem. RL's value
+iteration applies that update until nothing changes (Bellman-Ford style); Dijkstra
+gets the same answer faster because costs are never negative. Later, PPO will learn
+its *own* value estimate from pixels; this map is only used to compute rewards.
+
+**Directed graph.** You can drop off a ledge but only step up 24 units, so some moves
+are one-way. Dijkstra runs from the exit over *reversed* edges to get
+"distance from every cell to the exit" in one pass.
+
+**A bug worth remembering.** The first version leaked through walls: grid points sat
+exactly on wall lines (Doom walls lie on multiples of 8/16), and "touching" didn't
+count as "crossing". The picture caught it instantly. Visualize every reward signal
+before training on it.

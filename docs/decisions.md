@@ -126,3 +126,12 @@ Evidence:    Two device dumps (P key, agentdumpN.tns) reproduced in ViZDoom at t
 Alternatives: Accept the 16:10 view (agent would train on a wider view than it plays); fix the ARMS panel now (small area, not worth it yet); domain randomization (kept in reserve if the policy proves sensitive on device).
 Reason:      The gap is now a few gray levels at the resolution the agent actually sees, well under the threshold.
 Status:      Active
+
+### D-016: Shaped reward = potential-based progress along E1M1's walking distance to the exit
+Date:        2026-12-22
+Phase/Bucket: 2.7
+Decision:    The training reward (wired up in 2.8) uses Phi(s) = -walking_distance_to_exit(player position), with shaping term Phi(s') - Phi(s) per step. The distance map comes from phase2-agent/train/mapgrid.py: 16-unit grid (offset 5.3 units off Doom's 8/16 lattice), 8 neighbours, Dijkstra run once from the exit switch (line special 11) over reversed edges. Walkable moves: no one-sided or impassable wall crossed, step-up <= 24, headroom >= 56; door sectors and remotely moved sectors count as open. PC-side only: the agent still sees pixels only (D-008); the calculator never uses the map.
+Evidence:    E1M1: grid 286x176, 14,775 reachable cells, spawn (1056, -3616) -> exit walking distance 4,765 units; picture shows the real route (start room -> nukage room -> zigzag room -> stairs -> exit room), no leaks outside the map.
+Alternatives: Straight-line distance to the exit (pulls the agent into walls); hand-placed waypoints (cruder, gets stuck between checkpoints); curiosity/exploration bonus with no shaping (kept as a later comparison experiment); BFS with 4 neighbours (staircase paths, distorts diagonal progress); Bellman-Ford (only needed for negative costs; slower).
+Reason:      Potential-based shaping (Ng, Harada & Russell 1999) gives a dense signal without changing which policy is optimal and can't be farmed by looping: any path back to the same cell nets zero shaping reward.
+Status:      Active
