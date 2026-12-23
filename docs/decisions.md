@@ -174,6 +174,7 @@ Decision:    Actions: 10 combos, each a D-011 bitmask: fwd+run, fwd+run+left, fw
              PPO: 8 envs x 128 decisions per update, gamma 0.99, GAE lambda 0.95, clip 0.1, entropy 0.01, value coef 0.5, 4 epochs x 4 minibatches, Adam lr 2.5e-4 decaying linearly, grad clip 0.5, rewards / 10 inside PPO, truncation bootstrap gamma*V(final obs). Checkpoint every 10 min and on time-up.
 Alternatives: all 512 bitmasks (mostly useless combos, slow exploration); frame skip 1 (4x more decisions, harder credit assignment, USE needs press/release); single frame (can't see motion); recurrent network (more state on device, harder to quantise); bigger CNN (budget).
 Reason:      Smallest setup that can see motion, act sensibly and fit the calculator, using PPO's standard, well-tested defaults so the first run isolates "does it learn" from tuning questions.
+Note (2026-12-23): frame skip now runs inside ViZDoom (make_action(buttons, 4), render_all_frames off): same observations, and progress telescopes so rewards are identical, except that an episode ending mid-skip charges the full 4-tic time cost (~0.001) and drops that skip's partial progress (<= ~0.5). Done for speed (the 3 skipped frames were rendered and downsampled, then discarded).
 Status:      Active
 
 ### D-020: PPO learning rate 2.5e-4 -> 5e-4; first full run = 50M tics over two chained 2 h jobs

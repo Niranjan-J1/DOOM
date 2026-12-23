@@ -64,6 +64,7 @@ class DoomEnv:
         g.set_render_crosshair(False)
         g.set_render_decals(False)
         g.set_render_particles(False)
+        g.set_render_all_frames(False)     # with tics > 1, render only the last frame (speed)
         # Vanilla Doom shows 320x200 stretched to 4:3. ZDoom treats 320x200 as
         # 16:10 and widens the field of view (Bucket 2.6 found pillars squeezed
         # toward the centre). Force 4:3 so the view matches nDoom.
@@ -99,11 +100,12 @@ class DoomEnv:
         self.dist = self.shaper.reset(*pos) if self.shaper else None
         return ob
 
-    def step(self, action_bits):
-        """Apply one action bitmask for one tic (D-011)."""
+    def step(self, action_bits, tics=1):
+        """Hold one action bitmask (D-011) for `tics` tics in a single engine call.
+        tics > 1 is frame skip done inside ViZDoom: only the last frame is rendered."""
         buttons = [(action_bits >> i) & 1 for i in range(N_BITS)]
         buttons += [0] * (self.game.get_available_buttons_size() - N_BITS)
-        self.game.make_action(buttons, 1)
+        self.game.make_action(buttons, tics)
         done = self.game.is_episode_finished()
         dead = self.game.is_player_dead()
         timed_out = done and self.game.get_episode_time() >= TIMEOUT_TICS
@@ -112,7 +114,7 @@ class DoomEnv:
         info = {"exited": exited, "dead": dead, "tic": self.game.get_episode_time()}
         if self.shaper:
             reward, parts = self.shaper.step(pos[0] if pos else None, pos[1] if pos else None,
-                                             exited, dead)
+                                             exited, dead, tics=tics)
             info["parts"] = parts
             info["dist"] = self.shaper.prev          # walking distance to exit (units)
         else:

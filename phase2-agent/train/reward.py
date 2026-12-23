@@ -53,8 +53,10 @@ class ShapedReward:
         self.prev = self.distance(x, y)
         return self.prev
 
-    def step(self, x, y, exited, dead):
-        """x, y: position after this tic (None if the episode just ended).
+    def step(self, x, y, exited, dead, tics=1):
+        """x, y: position after these `tics` tics (None if the episode just ended).
+        Progress telescopes, so one measurement after several tics equals the sum of
+        per-tic measurements; the time penalty is charged per tic.
         Returns (total, parts dict)."""
         progress = 0.0
         d = None
@@ -68,7 +70,7 @@ class ShapedReward:
             "progress": progress,
             "exit": EXIT_BONUS if exited else 0.0,
             "death": DEATH_PENALTY if dead else 0.0,
-            "time": TIME_PENALTY,
+            "time": TIME_PENALTY * tics,
         }
         return sum(parts.values()), parts
 

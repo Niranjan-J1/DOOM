@@ -54,17 +54,12 @@ class AgentEnv:
 
     def step(self, action_index):
         bits = ACTIONS[action_index][1]
-        total = 0.0
-        parts = {"progress": 0.0, "exit": 0.0, "death": 0.0, "time": 0.0}
-        for _ in range(FRAME_SKIP):
-            ob, r, terminated, truncated, info = self.env.step(bits)
-            total += r
-            for k, v in info.get("parts", {}).items():
-                parts[k] += v
-            if info.get("pos") is not None:
-                self.last_pos = info["pos"]
-            if terminated or truncated:
-                break
+        # Frame skip inside ViZDoom: one engine call holds the action for 4 tics and
+        # renders only the last frame (the 3 in-between frames were never used).
+        ob, total, terminated, truncated, info = self.env.step(bits, tics=FRAME_SKIP)
+        parts = dict(info.get("parts", {"progress": 0.0, "exit": 0.0, "death": 0.0, "time": 0.0}))
+        if info.get("pos") is not None:
+            self.last_pos = info["pos"]
         if not (terminated or truncated):
             self.frames.append(ob)                      # episode over: no new frame to add
         info["parts"] = parts
