@@ -172,3 +172,9 @@ not by staring at the map.
 standing in a narrow walkway: walls aren't the only obstacles. Solid decorations
 now count too. (The barrel can also be shot, and a clever agent might learn that,
 but the potential shouldn't *require* it.)
+
+**Holding vs tapping a button.** The oracle pressed USE every tic. In Doom, pressing
+USE on a door that is already opening closes it again, so it kept shutting the door
+on itself. The PPO agent will face the same trap: with one action per tic, "USE" must
+be *tapped*. That's an argument for frame skip (one decision per few tics) and for
+thinking about which button combinations the action set offers (Bucket 2.9).

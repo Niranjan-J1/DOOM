@@ -1,6 +1,6 @@
 Current phase:   2
 Current bucket:  2.8 — Shaped reward in env.py + exploit tests — awaiting test
-Last result:     2.7 passed: cluster (official WAD) matches laptop exactly — 286×176 grid, 14,775 reachable, spawn→exit 4,765 units
+Last result:     2.8 checks PASS: spin 0.000, loops pay only net displacement, suicide -10 no bonus, random small, oracle +13.3 progress (stopped at a door: was holding USE)
 Next bucket:     2.9 — First PPO training run (frame stack, frame skip, action set)
 Backlog:
 - First RL training run (PPO, single readable file), after 2.8
