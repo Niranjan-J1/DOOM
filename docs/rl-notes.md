@@ -277,3 +277,8 @@ tiny CNN learn to notice monsters.
   2.30 → ~1.7: becoming more decisive without collapsing.
 - **One run is one sample.** RL results vary a lot between seeds; conclusions firm
   up only when they repeat.
+
+**Engineering note: `if __name__ == "__main__":`.** Our parallel games use the
+"spawn" start method (each game gets a fresh Python). Spawned children re-import
+the main script, so any script that starts games must keep that code under the
+`__main__` guard, or every child tries to start games too and Python aborts.
