@@ -154,3 +154,23 @@ Alternatives: Textbook gamma*Phi(s') - Phi(s) (pays (gamma-1)*Phi per tic for be
 Reason:      Loops net exactly 0 (telescoping), dying has no hidden bonus, the exit is worth more than merely getting close, and a gentle time cost prefers faster routes.
              Laptop unit tests: out-and-back path nets 0.000000000; death tic = -10.0005; in-map 4-unit steps change distance by at most 7.9 units.
 Status:      Active (weights may be retuned during training; any change gets a new entry)
+
+### D-018: ML framework = PyTorch 2.5.1 on the cluster GPU
+Date:        2026-12-23
+Phase/Bucket: 2.9
+Decision:    Train with PyTorch 2.5.1 (PyPI build, bundles the CUDA 12.4 runtime) on WATcloud's RTX 3090, via sbatch jobs (train.sbatch: 1 GPU, 10 CPUs, 16 GB, 2 h, checkpoint on Slurm's USR1 warning). matplotlib 3.9.2 for learning curves. The calculator never sees PyTorch: a later export script turns weights into an int8 C header (CLAUDE.md convention).
+Alternatives: JAX (fast but less readable for learning); Stable-Baselines3 (a black box, against the learning goal); TensorFlow.
+Reason:      Standard, readable, autograd for the PPO loss, and CUDA on the cluster. The CUDA 12.4 build should run on the 13.0 driver (to verify at install).
+Status:      Active
+
+### D-019: Agent interface and first PPO setup
+Date:        2026-12-23
+Phase/Bucket: 2.9
+Decision:    Actions: 10 combos, each a D-011 bitmask: fwd+run, fwd+run+left, fwd+run+right, left, right, back, strafe L, strafe R, fire, use.
+             Frame skip 4 (action held 4 tics, rewards summed); frame stack 4 -> observation (4, 40, 64) uint8.
+             Network (TinyActorCritic): conv 4->8 5x5 s2, conv 8->16 3x3 s2, conv 16->32 3x3 s2, fc 576->64, actor 64->10, critic 64->1 (training only).
+             Budget (actor path, estimate): ~44k params ~ 44 KB int8, ~0.7 M MACs per decision, ~9 KB peak activations, ~10-15 ms per decision on the calculator (?) against a 114 ms decision interval (4 tics at 35 Hz). To be measured in a benchmark bucket.
+             PPO: 8 envs x 128 decisions per update, gamma 0.99, GAE lambda 0.95, clip 0.1, entropy 0.01, value coef 0.5, 4 epochs x 4 minibatches, Adam lr 2.5e-4 decaying linearly, grad clip 0.5, rewards / 10 inside PPO, truncation bootstrap gamma*V(final obs). Checkpoint every 10 min and on time-up.
+Alternatives: all 512 bitmasks (mostly useless combos, slow exploration); frame skip 1 (4x more decisions, harder credit assignment, USE needs press/release); single frame (can't see motion); recurrent network (more state on device, harder to quantise); bigger CNN (budget).
+Reason:      Smallest setup that can see motion, act sensibly and fit the calculator, using PPO's standard, well-tested defaults so the first run isolates "does it learn" from tuning questions.
+Status:      Active

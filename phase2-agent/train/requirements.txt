@@ -1,5 +1,7 @@
 # Phase 2 training env (cluster: Python 3.10.12, Ubuntu 22.04)
-# Bucket 2.5: environment only, no ML framework yet.
-vizdoom==1.2.4   # Doom engine as a Python library, headless; maps 1:1 to D-011 buttons
-numpy==1.26.4    # frame arrays + 5x5 downsample; last 1.x line, safe with vizdoom wheels
-pillow==10.4.0   # save PNG frames for eyeballing
+vizdoom==1.2.4      # Doom engine as a Python library, headless; maps 1:1 to D-011 buttons
+numpy==1.26.4       # frame arrays + 5x5 downsample; last 1.x line, safe with vizdoom wheels
+pillow==10.4.0      # save PNG frames for eyeballing
+# Bucket 2.9 (D-018)
+torch==2.5.1        # PPO + tiny CNN on the cluster GPU (PyPI build bundles CUDA 12.4 runtime)
+matplotlib==3.9.2   # learning-curve plots (plot_curve.py)

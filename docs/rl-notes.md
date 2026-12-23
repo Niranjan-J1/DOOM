@@ -184,3 +184,45 @@ press *while facing the door*, which shapes the action set and frame skip (Bucke
 **Validated end to end.** With taps, the oracle walked spawn → 187 units from the exit
 in 55 s (+46.3 of ~48 possible progress), then died to monsters it never shot at.
 Navigation alone isn't enough: the agent must also deal with enemies.
+
+## Bucket 2.9: PPO, line by line (`ppo.py`)
+
+**Actor-critic.** One network, two heads: the *actor* gives π(a|o), probabilities over
+our 10 actions; the *critic* gives V(o), predicted future reward. Only the actor goes
+on the calculator; the critic exists to make training stable.
+
+**1. Rollout.** 8 games × 128 decisions with the current policy. Actions are *sampled*
+from π, not argmaxed: sampling is the exploration, and it fades on its own as the
+probabilities sharpen. (Frame skip 4 → each decision is held for 4 tics.)
+
+**2. Truncation bootstrap.** If the clock cut an episode off, add γ·V(final obs) to the
+last reward: the future wasn't worth 0, we just stopped watching.
+
+**3. Advantage, with GAE.** δₜ = rₜ + γV(oₜ₊₁) − V(oₜ): "was this step better than the
+critic expected?" GAE: Âₜ = Σₖ (γλ)ᵏ δₜ₊ₖ. λ = 0 trusts the critic fully (low variance,
+biased while the critic is bad); λ = 1 uses real returns (unbiased, noisy). λ = 0.95.
+Advantages are normalised per minibatch (mean 0, std 1) so the step size doesn't
+depend on the reward's scale.
+
+**4. The clipped objective.** Policy gradient says: raise log π(a|o) in proportion to
+Â. PPO limits how far one batch can push: ratio ρ = π_new(a|o)/π_old(a|o),
+L = −E[min(ρÂ, clip(ρ, 0.9, 1.1)Â)]. Once an action's probability has moved ~10%,
+the gradient for it stops. Why: a single bad giant step can destroy a good policy,
+and on-policy data can't be reused once the policy has drifted far from it.
+
+**5. The rest of the loss.** + 0.5·(V − return)² trains the critic. − 0.01·entropy
+pays the policy for staying a little random (entropy of 10 uniform actions = ln 10 ≈ 2.3).
+
+**Health signals to watch.** *Entropy* should fall slowly (crashing early = stopped
+exploring). *Approx KL* per update should stay small (≲ 0.02; big = steps too large).
+*Clip fraction* = share of samples hitting the clip. *Return/progress* vs the random
+baseline is the real test.
+
+**Why the reward is divided by 10 in training.** Returns go up to ~+100; the critic
+would chase huge targets and its loss would swamp the shared layers. Scaling
+doesn't change which policy is best; it only changes the numbers the critic fits.
+
+**Why frame skip + frame stack.** Skip: 4× fewer decisions, so credit assignment spans
+fewer steps (γ = 0.99 per decision now looks ~100 decisions ≈ 11 s ahead). Stack: 4
+frames let a feed-forward CNN see motion, a cheap answer to partial observability
+that doesn't need recurrent state on the calculator.

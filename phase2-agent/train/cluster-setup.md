@@ -39,3 +39,14 @@ cd phase2-agent/train
 srun --time=0:15:00 python smoke_env.py
 ```
 If `No module named 'vizdoom'`: the venv isn't active (`source` line above).
+
+## Training (Bucket 2.9)
+```bash
+mkdir -p /mnt/wato-drive2/niran12/nspire-doom/runs          # once (Slurm log folder)
+cd ~/nspire-doom/repo/phase2-agent/train
+sbatch train.sbatch <run-name> [--total-tics N]             # starts a 2 h GPU job
+squeue -u $USER                                             # is it queued/running?
+tail -f /mnt/wato-drive2/niran12/nspire-doom/runs/slurm-<jobid>.out
+python plot_curve.py /mnt/wato-drive2/niran12/nspire-doom/runs/<run-name>   # -> curve.png
+```
+Same `<run-name>` again resumes from `<run-name>/checkpoint.pt`.
