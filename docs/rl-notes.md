@@ -226,3 +226,35 @@ doesn't change which policy is best; it only changes the numbers the critic fits
 fewer steps (γ = 0.99 per decision now looks ~100 decisions ≈ 11 s ahead). Stack: 4
 frames let a feed-forward CNN see motion, a cheap answer to partial observability
 that doesn't need recurrent state on the calculator.
+
+## Side note: DQN vs PPO (from reading Dhoot, Khan & Konyi, "Playing DOOM using Deep RL", CS229)
+
+**DQN family (what that report used).** Learn Q(s, a) = expected return of taking a
+in s, act by argmax_a Q. Trained on the TD target y = r + γ·max_a′ Q_target(s′, a′),
+with an *experience replay* pool (reuse old transitions, decorrelate batches) and a
+*target network* copied every N steps (stable targets). ε-greedy exploration: random
+action with probability ε, decayed 1.0 → 0.1.
+- *Double DQN*: pick a′ with the online net, evaluate it with the target net,
+  y = r + γ·Q_target(s′, argmax_a′ Q_online(s′, a′)). Fixes Q overestimation.
+- *Dueling DQN*: Q(s, a) = V(s) + A(s, a) − mean_a′ A(s, a′). Learns "how good is
+  this state" separately from "how much better is this action".
+
+**PPO (what we use).** Learns the policy π(a|o) directly plus a value V(o) to compute
+advantages; on-policy (each batch used for a few epochs, then thrown away).
+
+**Trade-off.** DQN is more sample-efficient (replay reuses data); PPO is simpler and
+steadier, and pairs naturally with many parallel environments. Our simulator gives
+~1,400 tics/s per core, so data is cheap and PPO's simplicity wins. Both end up as a
+small CNN mapping pixels → one action, so the calculator side is identical.
+
+**What that report confirms for us.** Grayscale was as good as RGB; frame skip 4;
+~40×30 inputs; reward shaping speeds convergence. **Contrast:** their shaping rewarded
+*distance moved*, which is not potential-based, so a policy could farm it by running
+in circles (fine for their "keep moving" scenario, wrong for ours). Their scenarios
+are single small rooms; full-level navigation like E1M1 is much harder.
+
+**Idea to keep (2.10 candidate): auxiliary tasks.** Lample & Chaplot (2017) improved
+Doom agents by also training the network to *predict* game facts (e.g. "is an enemy
+visible?") from engine labels. Labels are used only as an extra training loss; at
+play time the net still sees only pixels, so D-008 holds. A cheap way to make the
+tiny CNN learn to notice monsters.

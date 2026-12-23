@@ -53,3 +53,9 @@ tail -f /mnt/wato-drive2/niran12/nspire-doom/runs/slurm-<jobid>.out
 python plot_curve.py /mnt/wato-drive2/niran12/nspire-doom/runs/<run-name>   # -> curve.png
 ```
 Same `<run-name>` again resumes from `<run-name>/checkpoint.pt`.
+
+### Troubleshooting
+- Training log stuck after `device cuda | ...`, all processes at 0% CPU: two ViZDoom
+  games got the same `+viz_instance_id` (check with `srun --jobid <id> --overlap ps -eo cmd | grep viz_instance_id`).
+  Fixed in vec_env.py (games start 1.1 s apart, 60 s answer timeout), Bucket 2.9.
+- Disk quota exceeded on pip install: venv lives on /mnt/wato-drive2 (see one-time setup).
