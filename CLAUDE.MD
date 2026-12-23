@@ -137,10 +137,10 @@ Fill in during Bucket 0.
 | CPU / RAM | Intel Core Ultra 7 155H (16 cores) / 31.5 GB (laptop) |
 | GPU / VRAM | Laptop: Intel Arc iGPU only (no CUDA). Training: WATcloud Slurm cluster: RTX 3090 24 GB (also 4090 24 GB, 2080 Ti 11 GB), CUDA 13.0 — see D-002 |
 | Python version | Laptop: 3.14.3 (likely too new for ViZDoom/PyTorch wheels (?)); cluster: 3.10.12 (Ubuntu 22.04) |
-| Cluster usage | Slurm (`srun`/`sbatch`); install from the login node only (compute nodes have unreliable internet); code + venv in /home (own folder + own venv for this project), big data on /mnt/wato-drive2; headless (no display); needs UW WiFi/VPN |
+| Cluster usage | Slurm (`srun`/`sbatch`); install from the login node only (compute nodes have unreliable internet); code in /home (own folder), venv on /mnt/wato-drive2 symlinked to ~/nspire-doom/.venv (PyTorch exceeds the /home quota, see D-018), big data on /mnt/wato-drive2; headless (no display); needs UW WiFi/VPN |
 | Calc build env | WSL2 Ubuntu 24.04, Ndless SDK in ~/ndless (D-009) |
-| ML framework | ? (decide in a decision entry) |
-| Doom env for training | ? (e.g. ViZDoom — decide in a decision entry) |
+| ML framework | PyTorch 2.5.1 on the cluster GPU (D-018) |
+| Doom env for training | ViZDoom 1.2.4, official doom1.wad + nDoom WAD on top, 4:3 view (D-013, D-014, D-015) |
 
 ---
 
