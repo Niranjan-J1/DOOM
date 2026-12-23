@@ -6,7 +6,7 @@ unreliable internet). Code + venv live in `/home`, big files on the shared drive
 ## Layout
 ```
 ~/nspire-doom/repo/          git clone of this repo
-~/nspire-doom/.venv/         Python 3.10.12 venv (outside the repo)
+~/nspire-doom/.venv  ->      symlink to /mnt/wato-drive2/niran12/nspire-doom/venv (Python 3.10.12)
 /mnt/wato-drive2/niran12/nspire-doom/
   wads/doom1.wad             official shareware v1.9 IWAD (D-013)
   wads/doom1_ndoom.wad       nDoom's bundled doom1.wad.tns, unchanged (D-013)
@@ -17,7 +17,10 @@ Override the data folder with `NSPIRE_DOOM_DATA=/some/path`.
 ## One-time setup
 ```bash
 git clone https://github.com/Niranjan-J1/DOOM.git ~/nspire-doom/repo
-python3 -m venv ~/nspire-doom/.venv
+# venv on the shared drive (PyTorch doesn't fit the /home quota), symlinked into ~
+export PIP_CACHE_DIR=/mnt/wato-drive2/niran12/pip-cache
+/usr/bin/python3 -m venv /mnt/wato-drive2/niran12/nspire-doom/venv
+ln -s /mnt/wato-drive2/niran12/nspire-doom/venv ~/nspire-doom/.venv
 source ~/nspire-doom/.venv/bin/activate
 pip install --upgrade pip
 pip install -r ~/nspire-doom/repo/phase2-agent/train/requirements.txt

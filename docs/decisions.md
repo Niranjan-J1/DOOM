@@ -161,6 +161,7 @@ Phase/Bucket: 2.9
 Decision:    Train with PyTorch 2.5.1 (PyPI build, bundles the CUDA 12.4 runtime) on WATcloud's RTX 3090, via sbatch jobs (train.sbatch: 1 GPU, 10 CPUs, 16 GB, 2 h, checkpoint on Slurm's USR1 warning). matplotlib 3.9.2 for learning curves. The calculator never sees PyTorch: a later export script turns weights into an int8 C header (CLAUDE.md convention).
 Alternatives: JAX (fast but less readable for learning); Stable-Baselines3 (a black box, against the learning goal); TensorFlow.
 Reason:      Standard, readable, autograd for the PPO loss, and CUDA on the cluster. The CUDA 12.4 build should run on the 13.0 driver (to verify at install).
+Note (2026-12-23): verified: torch 2.5.1 sees the GPU (cuda True, RTX 2080 Ti assigned). PyTorch + CUDA libs (~4-5 GB) exceeded the /home quota (home already ~18 GB), so the venv now lives at /mnt/wato-drive2/niran12/nspire-doom/venv with a symlink at ~/nspire-doom/.venv (all commands unchanged); pip cache at /mnt/wato-drive2/niran12/pip-cache. This amends CLAUDE.md §6's 'venv in /home' rule for this project.
 Status:      Active
 
 ### D-019: Agent interface and first PPO setup
