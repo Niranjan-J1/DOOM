@@ -209,4 +209,14 @@ Phase/Bucket: 2.11
 Decision:    Actor path only (critic not deployed). Weights int8 symmetric (-127..127), per output channel for conv/fc layers, per-tensor for the actor layer (so argmax over its int32 accumulators is the action). Activations uint8 (post-ReLU, zero point 0), per-layer scale = 99.99th percentile on ~4,800 calibration frames / 255. Input frames used as-is (uint8, scale 1/255). Biases int32 = round(b / (s_in * s_w)). Requantisation: y = clamp((acc * m + 2^23) >> 24, 0, 255) with per-channel int32 m = round(2^24 * s_in * s_w / s_out); int64 product; the clamp is the ReLU. Flatten order (C, H, W). qnet.py is the bit-exact reference the C code must match.
 Alternatives: float on device (no FPU: software float far too slow); int16 (2x memory, not needed if int8 agrees); per-tensor weight scales everywhere (crushes small filters); quantisation-aware training first (more work; only if post-training agreement < 98% or int8 eval drops).
 Reason:      Integer-only, cheap on an ARM926 (SMULL for the 64-bit product), standard scheme (TFLite/gemmlowp style), ~45 KB total. Pass for 2.11: >= 98% action agreement on held-out frames and int8 eval meets the D-021 bar.
+Result (2026-12-24, full1): rounding error 0.39% of max |w| per layer (= half an int8 step, as expected); activation ranges 4.2 / 5.3 / 8.6 / 27.3; 44,064 B weights + 520 B biases + 480 B multipliers = 44.0 KB. Action agreement 98.77% calibration, 98.88% held-out. int8 eval: a 20/20, b 20/20, c 17/20, d 20/20, e 18/20, f 15/20 (float: 20, 20, 17, 20, 20, 14) -> meets D-021. PASS.
+Status:      Active
+
+### D-024: Deployment model = full1-dr, int8
+Date:        2026-12-24
+Phase/Bucket: 2.11
+Decision:    The policy exported to the calculator is runs/full1-dr/int8/qparams.npz (full1 fine-tuned 15M tics with domain randomization per D-022, quantised per D-023). 44.0 KB.
+Evidence:    full1-dr int8: 120/120 exits over conditions a-f (20 each), 0 deaths, 0 timeouts; mean 13.5 s (training conditions) to 18.3 s (all perturbations). Float full1-dr also 20/20 everywhere. Held-out action agreement 99.50% (full1: 98.88%); activation ranges smaller (21.1 vs 27.3 in the fc layer). full1 int8 for comparison: c 17/20, e 18/20, f 15/20.
+Alternatives: full1 int8 (passes D-021 but weaker on timing and combined perturbations); more fine-tuning (no failures left to fix at n=20).
+Reason:      Strictly better on every robustness condition, in float and int8; costs ~0.7 s per run versus full1 (13.5 vs 12.8 s), well inside the 5-minute limit.
 Status:      Active

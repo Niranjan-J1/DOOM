@@ -363,3 +363,17 @@ accuracy means 2% wrong predictions. In RL, one wrong action can move the agent 
 states it never visited in training, where it makes more mistakes: errors compound
 along the trajectory. So the real test is *playing* the int8 policy (eval.py --int8),
 not just counting matching actions.
+
+**Result (full1 → int8).** 44.0 KB, 98.9% of held-out decisions identical to the float
+net, and in play: int8 vs float exits per 20 = a 20/20, b 20/20, c 17/17, d 20/20,
+e 18/20 (float 20), f 15/14. Equivalent within the noise of 20 episodes (18 vs 20
+isn't a significant difference). The ~1% of differing decisions mostly don't
+compound into failures, likely because they're near-ties between two similar
+actions (e.g. "fwd" vs "fwd+left") where either works.
+
+**Domain randomization worked (full1-dr).** After a 15M-tic fine-tune with random
+waits, start angles, brightness and 25% sticky actions: 120/120 exits in int8 across
+all conditions (full1: c 17/20, f 15/20). It now reacts instead of replaying a
+sequence. Side effects: entropy stayed higher during the fine-tune (0.03 → ~0.3),
+runs got ~0.7 s slower (more careful), activation ranges shrank and int8 agreement
+rose to 99.5%: a policy with fewer knife-edge decisions also quantises better.
