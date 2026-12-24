@@ -1,6 +1,6 @@
 Current phase:   2
-Current bucket:  2.10 — Evaluation + robustness — in progress (eval.py written, awaiting run)
-Last result:     full1 (50M tics, 2 chained jobs, resume OK): 1000/1000 exits in ViZDoom, 0 deaths, 112 decisions (12.8 s) per run; entropy ~0.03 (likely memorised route)
+Current bucket:  2.10 — Evaluation + robustness — passed (D-021 bar met)
+Last result:     eval full1: b 20/20, c 17/20, d 20/20, e 20/20, f 14/20 (pass: >=80% b-e, >=50% f); failures mostly timeouts
 Next bucket:     2.11 — int8 quantisation + simulated eval of the int8 policy
 Backlog:
 - Auxiliary 'enemy visible' prediction task (Lample & Chaplot 2017) if monsters stall it

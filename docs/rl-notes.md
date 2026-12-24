@@ -333,3 +333,10 @@ adds robustness, much cheaper than training from scratch.
 
 **Pre-registering the pass bar.** D-021 fixes the conditions and thresholds before
 any result is seen, so we can't quietly lower the bar after looking.
+
+**Result for full1 (greedy, 20 episodes each).** Training 20/20, new seeds 20/20,
+random wait 17/20, ±10° start 20/20, brightness jitter 20/20 (but slower), all
+combined 14/20. So it's *mostly* a real policy, not pure memorisation: it recovers
+from a different start angle and ignores monster randomness, but timing shifts and
+combined changes sometimes leave it stuck (timeouts, not deaths). Failures that end
+in timeouts mean "lost", which points at navigation, not combat.

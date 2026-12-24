@@ -192,4 +192,13 @@ Phase/Bucket: 2.10
 Decision:    eval.py plays greedy (argmax) episodes, 20 per condition: a) training seeds; b) new seeds; c) random 0-35 tic wait at start; d) random +-10 deg start angle; e) per-episode brightness/contrast jitter (gain 1+-0.15, offset +-15 levels); f) b+c+d+e combined. Pass = exit rate >= 80% in each of b-e and >= 50% in f. If not met: fine-tune from the trained checkpoint with the same perturbations during training (ppo.py --init-from + perturbation flags; domain randomization, plus sticky actions), then re-evaluate.
 Alternatives: trust training return (measures exploitation of the training distribution, not robustness); evaluate only on the device (slow, few trials, hard to diagnose); sampled-action evaluation (the calculator will act greedily).
 Reason:      The device differs from training in RNG (vanilla P_Random table vs ZDoom's generator), start timing, and pixels (measured gap 3.9/255; jitter uses ~4x margin). A memorised button sequence fails these; a real policy shouldn't. Thresholds fixed in advance so results can't move the goalposts.
+Result (2026-12-24, full1 checkpoint): a 20/20, b 20/20, c 17/20 (1 death, 2 timeouts), d 20/20, e 20/20 (slower: 15.5 s vs 12.8 s), f 14/20 (1 death, 5 timeouts, 23.6 s). Worst of b-e 85% >= 80%, f 70% >= 50%: PASS.
+Status:      Active
+
+### D-022: Domain-randomization fine-tune "full1-dr" (run in parallel with 2.11)
+Date:        2026-12-24
+Phase/Bucket: 2.10
+Decision:    Fine-tune from full1/checkpoint.pt for 15M tics with all perturbations on during training: random 0-35 tic wait, +-10 deg start, gain 1+-0.15 / offset +-15 brightness, sticky actions p=0.25; lr 2.5e-4 (half of D-020: starting from a good policy, avoid knocking it over), other PPO settings unchanged. Keep whichever of full1 / full1-dr scores better on eval.py (D-021) for quantisation and the device.
+Alternatives: stop at full1 (passes D-021, but only 70% on combined perturbations and slower when perturbed); retrain from scratch with randomization (hours instead of ~45 min).
+Reason:      The device differs in timing, RNG and pixels all at once (like condition f), plus int8 rounding still to come. Extra margin is cheap. Sticky actions are only used in training (the device acts every decision).
 Status:      Active
