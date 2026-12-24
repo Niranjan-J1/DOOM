@@ -22,3 +22,7 @@ runs/
 # Python
 __pycache__/
 .venv/
+
+# Generated model artifacts (tools/export_c.py, D-025): regenerate, never commit
+agent_net_weights.h
+agent_net_golden.h

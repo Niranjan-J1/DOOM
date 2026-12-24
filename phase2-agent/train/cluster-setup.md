@@ -66,3 +66,9 @@ J1=$(sbatch --parsable train.sbatch full1 --total-tics 50000000)
 sbatch --dependency=afterany:$J1 train.sbatch full1 --total-tics 50000000   # resumes full1
 python plot_deaths.py /mnt/wato-drive2/niran12/nspire-doom/runs/full1      # -> deaths.png
 ```
+
+### Export the policy to C (Bucket 2.12)
+```bash
+cd ~/nspire-doom/repo && python tools/export_c.py /mnt/wato-drive2/niran12/nspire-doom/runs/full1-dr
+# laptop: scp .../runs/full1-dr/export/agent_net_*.h phase2-agent/device/ndoom/source/
+```

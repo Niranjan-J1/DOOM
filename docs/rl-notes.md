@@ -25,6 +25,11 @@ reaches E1M1's exit in at least 1 of 5 runs within 5 minutes, no PC connected.
 | 13 | PPO (next) | Make better-than-expected actions likelier, a little at a time | ∇J = E[∇log π · Â]; clip(ρ, 1±ε) | (later) | The learning algorithm |
 | 14 | Curiosity (experiment) | Reward surprise instead of a map | r_int = ‖f̂(o,a) − φ(o′)‖² | (backlog) | Compare: what does shaping buy? |
 | 15 | Deployment | Net must survive int8 + time budget | quantisation, distillation | (later) | Last step to the pass test |
+| 16 | Generalisation gap | Doing well in training ≠ doing well in new situations | perf(train) − perf(held-out) | `eval.py` (D-021) | The calculator is a new situation |
+| 17 | Domain randomization + sticky actions | Train on many variations so the real one is "just another" | sample env params per episode; repeat aₜ₋₁ w.p. p | `full1-dr` (D-022) | Fixed the timing fragility: 120/120 |
+| 18 | Entropy collapse / memorisation | Policy becomes one fixed button sequence | H(π) → 0, identical trajectories | full1 (ent 0.03) | Signals "test robustness before trusting" |
+| 19 | Open- vs closed-loop eval | Same answer on fixed frames ≠ same game when your actions change what you see | agreement % vs exit rate; covariate shift | `quantize.py`, `eval.py --int8` | int8 must play, not just agree |
+| 20 | Quantisation | Integers × scales instead of floats | x ≈ s·x_q; acc→(acc·m+2²³)>>24 | `qnet.py` (D-023) | No FPU on the calculator |
 
 ## Bucket 2.5: the environment
 
@@ -377,3 +382,68 @@ all conditions (full1: c 17/20, f 15/20). It now reacts instead of replaying a
 sequence. Side effects: entropy stayed higher during the fine-tune (0.03 → ~0.3),
 runs got ~0.7 s slower (more careful), activation ranges shrank and int8 agreement
 rose to 99.5%: a policy with fewer knife-edge decisions also quantises better.
+
+
+## Methods: how we tested and analysed 2.9–2.11 (for learning)
+
+**The question chain.** Each experiment answered one question and decided the next:
+can it learn at all (smoke1) → the whole task (full1) → a skill or a memorised run
+(eval) → can we fix fragility (full1-dr) → does it survive integers (int8 eval).
+General shape: hypothesis → experiment → measure → diagnose → intervene → re-measure.
+
+**Outcome categories.** Every episode ends as exactly one of *exit* (success),
+*death* (combat problem) or *timeout* (navigation problem: lost or stuck). Different
+failures have different fixes: full1's perturbed failures were mostly timeouts, which
+pointed at timing robustness, not shooting. Also recorded per episode: progress
+(how far, even when failing), time to exit (hesitation), reward parts (why it
+scored), end position (where it failed).
+
+**Analysis methods used.**
+- *Baseline:* random agent ≈ 0, the floor every number is compared to.
+- *Learning-curve diagnosis:* plateau→breakout, deaths↑/timeouts↓ trade-off, flattening
+  caused by lr decay, KL far below normal → doubled lr (D-020). Diagnostics choose
+  interventions instead of guessing.
+- *Training vs generalisation:* 1000/1000 training exits plus identical 112-step runs
+  and entropy 0.03 = likely memorisation, so the training number wasn't trusted.
+- *Perturbation probes (one factor at a time, like an ablation on the environment):*
+  seeds (monster RNG), random wait (timing), start angle (recovery), brightness
+  (pixel reliance), combined (compounding).
+- *Pre-registration:* D-021 fixed conditions and pass bar before any result.
+- *Controlled comparison:* every model evaluated on the same seeds and conditions.
+- *Statistical caution:* with n = 20, Wilson 95% intervals are wide:
+  20/20 → 84–100%, 17/20 → 64–95%, 14/20 → 48–85%; 120/120 → ≥ 97%. So 18 vs 20 is
+  noise; 14 vs 20 (full1 vs full1-dr on f) is a real difference.
+- *Spatial failure analysis:* end positions on the distance map (`plot_deaths.py`,
+  `fail_*.png`), the same tool that found the barrel and door problems in 2.8.
+- *Diagnose → intervene → re-measure:* fragile to timing → domain randomization +
+  sticky actions → same eval → 20/20 everywhere.
+- *Two-level quantisation check:* open-loop agreement (98.9% / 99.5%) and closed-loop
+  play (exit rates), because in RL errors compound (covariate shift).
+
+**Findings.** (1) PPO + potential-based shaping learns E1M1 from pixels (12.8 s vs
+30 s par). (2) Perfect training scores can hide fragility (full1: 70% combined).
+(3) The fragility was timing/navigation, not combat or vision. (4) Domain
+randomization fixed it at ~0.7 s per run. (5) int8 costs nothing measurable, and the
+robust model quantises better (99.5%, smaller activation ranges). (6) Not yet shown:
+the real calculator, which differs in RNG, timing and rendering all at once
+(2.13–2.16 measure it).
+
+**Glossary.** Generalisation gap · distribution/covariate shift · robustness probes ·
+domain randomization · sticky actions · entropy collapse · open- vs closed-loop
+evaluation · calibration (quantisation) · pre-registration · confidence interval.
+
+## Bucket 2.12: deployment artifacts and golden-reference testing
+
+**The model becomes a file the calculator build includes.** `tools/export_c.py`
+writes the int8 network as plain C arrays. The calculator never sees PyTorch or numpy
+formats, just numbers in a header.
+
+**Verify the artifact, not only the code.** The exporter re-reads the header text it
+just wrote and runs the integer network from it: identical actions on all held-out
+frames prove nothing was reordered, truncated or mistyped. A checksum printed by both
+Python and C closes the loop across languages.
+
+**Golden vectors.** Known inputs with known outputs at *every layer* (activation sums
+per layer, the 10 final accumulators, the chosen action). On the calculator there's
+no debugger; if the C engine disagrees, the first layer whose sum differs is where
+the bug is. This is how DSP and hardware designs are verified against a reference model.

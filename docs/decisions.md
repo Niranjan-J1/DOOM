@@ -220,3 +220,11 @@ Evidence:    full1-dr int8: 120/120 exits over conditions a-f (20 each), 0 death
 Alternatives: full1 int8 (passes D-021 but weaker on timing and combined perturbations); more fine-tuning (no failures left to fix at n=20).
 Reason:      Strictly better on every robustness condition, in float and int8; costs ~0.7 s per run versus full1 (13.5 vs 12.8 s), well inside the 5-minute limit.
 Status:      Active
+
+### D-025: Model export format = generated C headers + golden vectors (not committed)
+Date:        2026-12-24
+Phase/Bucket: 2.12
+Decision:    tools/export_c.py turns <run>/int8/qparams.npz into agent_net_weights.h (static const int8 weights in qnet layout: conv [out][in][ky][kx], fc [out][in]; int32 biases and requant multipliers; shape #defines; SHIFT 24; action -> D-011 bitmask table; source path + sha256 in a comment) and agent_net_golden.h (#ifdef AGENT_NET_SELFTEST: 4 held-out frame stacks with expected action, 10 actor accumulators and per-layer activation sums). The script re-parses its own header text and must reproduce qnet.forward exactly on the golden inputs and all held-out frames. tools/check_headers.c compiles both headers with host gcc (prints sizes + weight checksum, must match the script) and nspire-gcc -Wall -Wextra. The generated headers are gitignored model artifacts; they are produced on the cluster and copied into phase2-agent/device/ndoom/source/.
+Alternatives: binary blob loaded at runtime from a .tns file (needs a file-format parser on device and a second file to transfer); committing generated headers (model artifacts, like checkpoints, against CLAUDE.md); no golden data (no way to localise a C-engine bug on the calculator).
+Reason:      Simplest path that matches CLAUDE.md ("a single script turns a trained model into a C header... the calculator never parses framework formats"), self-verifying, and gives 2.13 a layer-by-layer answer key. Size: ~44 KB of network data; golden ~41 KB, dropped from the final build by not defining AGENT_NET_SELFTEST.
+Status:      Active
