@@ -282,3 +282,27 @@ tiny CNN learn to notice monsters.
 "spawn" start method (each game gets a fresh Python). Spawned children re-import
 the main script, so any script that starts games must keep that code under the
 `__main__` guard, or every child tries to start games too and Python aborts.
+
+## Bucket 2.9 result: full1 beats E1M1 in simulation (and what that does and doesn't mean)
+
+**Result.** 50M tics (~2.1 h over two chained jobs, resumed from a checkpoint at
+45.3M). Last 1,000 episodes: 1,000 exits, 0 deaths, 0 timeouts. Return 97.65 =
+progress 47.9 + exit 50 − time 0.23. Every episode is exactly 112 decisions
+(448 tics ≈ 12.8 s; E1M1 par is 30 s) and ends within ~10 units of the same spot.
+
+**Entropy collapse = a deterministic policy.** Entropy fell 2.30 → ~0.03, so the
+policy puts nearly all probability on one action in every situation. PPO's entropy
+bonus (0.01) slows this but doesn't prevent it once one behaviour clearly wins.
+
+**Memorisation vs generalisation.** Identical 112-step runs across 8 differently
+seeded games means the agent has likely learned *a route* (an open-loop button
+sequence that happens to work) rather than *a skill* (react to what it sees). On
+the calculator, monster RNG and timing differ, so a memorised sequence may break
+as soon as something deviates. The honest test is evaluation on situations the
+agent never trained on: new seeds, small start offsets, brightness jitter. That's
+the next bucket. Classic RL lesson: **training return measures how well the agent
+exploits the training distribution, not how robust it is.**
+
+**Why it might still be fine.** Memorisation is only a problem if the world
+deviates. Skill 1 has few monsters and the run is only 13 s, so maybe little
+varies. We measure instead of guessing.
