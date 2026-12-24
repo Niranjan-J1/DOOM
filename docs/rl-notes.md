@@ -447,3 +447,19 @@ Python and C closes the loop across languages.
 per layer, the 10 final accumulators, the chosen action). On the calculator there's
 no debugger; if the C engine disagrees, the first layer whose sum differs is where
 the bug is. This is how DSP and hardware designs are verified against a reference model.
+
+## Bucket 2.13: running the policy on the device (deployment engineering)
+
+**Bit-exact or bust.** The C engine must produce *exactly* the integer network we
+evaluated in simulation, not approximately. Because everything is integer, that's
+achievable: integer addition is associative, so loop order can't change a sum (unlike
+floats, where summation order changes rounding).
+
+**Shrink the feedback loop.** The same agent_net.c is first compiled for the laptop
+and checked against the golden vectors in one second; only code that already passes
+goes to the calculator, where a build→copy→launch cycle takes minutes.
+
+**Then prove it on the target anyway.** Different compiler (nspire-gcc), CPU (ARM926),
+C library and optimisation (-Os) can expose bugs the host hides: char signedness,
+64-bit multiply helpers, undefined behaviour. The on-device golden test (T key) is
+the only proof. Same principle as sim-to-real: measure on the real thing.

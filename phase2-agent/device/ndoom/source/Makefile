@@ -14,6 +14,8 @@ GCCFLAGS += -fpermissive
 # GCC >= 10 defaults to -fno-common; nDoom defines some globals in several files
 # (e.g. tpreport), which then fails at link time. -fcommon restores old behaviour.
 GCCFLAGS += -fcommon
+# Bucket 2.13: include the int8 network's golden self-test (T key). Drop for the final build.
+GCCFLAGS += -DAGENT_NET_SELFTEST
 LDFLAGS =
 ZEHNFLAGS = --name "ndoom" --240x320-support true
 

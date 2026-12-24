@@ -35,3 +35,14 @@ First build 2026-12-07: `ndoom_repo.tns` 518,580 bytes (prebuilt 2.4 was 536,024
 - FPS: **65–74** (≈14 ms per tic). nDoom has no 35 Hz limiter: 1 tic per rendered frame, so game time runs ≈2× real time and slow inference only lowers FPS, never changes game logic.
 - 64×40 grab: **2257 µs** per frame.
 - Thumbnail: recognisable, moves with the game; occasional visual glitch (likely tearing from drawing into the live single LCD buffer, display-only).
+
+## Bucket 2.13: int8 network (agent_net.c)
+Needs the generated headers in `ndoom/source/` (gitignored, D-025):
+```bash
+# cluster:  python tools/export_c.py /mnt/wato-drive2/niran12/nspire-doom/runs/full1-dr
+# laptop:   scp .../runs/full1-dr/export/agent_net_*.h phase2-agent/device/ndoom/source/
+```
+`build-ndoom.sh` stops with a message if they're missing. The Makefile defines
+`AGENT_NET_SELFTEST` (golden data + T key); drop it for the final build (saves ~41 KB).
+Host check first: `tools/host_selftest.c` (see its header comment).
+Build with the network: ndoom_repo.tns = 609,712 bytes (was 520,720).

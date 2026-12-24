@@ -44,6 +44,7 @@
 #include "doomstat.h" // bucket 2.3: gamestate, menuactive, gametic
 #include "agent.h"    // bucket 2.3
 #include "agent_obs.h" // bucket 2.6 (dump key)
+#include "agent_net.h" // bucket 2.13 (T key: inference self-test)
 
 
 int 			contrast_change= 0;
@@ -402,6 +403,31 @@ void I_StartTic (void)
 		if (p_down && !p_was_down)
 			agent_dump_req = 1;
 		p_was_down = p_down;
+
+#ifdef AGENT_NET_SELFTEST
+		// Bucket 2.13: T runs the int8 network on the golden vectors (edge-triggered),
+		// shows the result as a game message and saves it next to the WAD.
+		static int t_was_down = 0;
+		int t_down = isKeyPressed(KEY_NSPIRE_T);
+		if (t_down && !t_was_down) {
+			static char tmsg[96];
+			char path[96];
+			char *slash;
+			FILE *f;
+			agent_net_selftest(tmsg, sizeof(tmsg));
+			players[consoleplayer].message = tmsg;
+			strncpy(path, doomwad, sizeof(path) - 32);
+			path[sizeof(path) - 32] = 0;
+			slash = strrchr(path, '/');
+			strcpy(slash ? slash + 1 : path, "agentnet_selftest.tns");
+			f = fopen(path, "w");
+			if (f) {
+				fprintf(f, "%s\n", tmsg);
+				fclose(f);
+			}
+		}
+		t_was_down = t_down;
+#endif
 
 		//HAX HAX HAX
 		if (isKeyPressed(KEY_NSPIRE_ESC) || isKeyPressed(KEY_NSPIRE_ON))

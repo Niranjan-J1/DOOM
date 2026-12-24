@@ -8,6 +8,9 @@ SRC="$HERE/ndoom/source"
 OUT="$REPO/build"
 
 command -v nspire-gcc >/dev/null || { echo "nspire-gcc not on PATH (run setup-sdk.sh, open a new shell)"; exit 1; }
+for h in agent_net_weights.h agent_net_golden.h; do
+  [ -f "$SRC/$h" ] || { echo "missing $SRC/$h: generate it with tools/export_c.py on the cluster and scp it here (D-025)"; exit 1; }
+done
 cd "$SRC"
 make clean >/dev/null
 make -j"$(nproc)" "$@"

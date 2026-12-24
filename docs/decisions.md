@@ -229,3 +229,11 @@ Alternatives: binary blob loaded at runtime from a .tns file (needs a file-forma
 Reason:      Simplest path that matches CLAUDE.md ("a single script turns a trained model into a C header... the calculator never parses framework formats"), self-verifying, and gives 2.13 a layer-by-layer answer key. Size: ~44 KB of network data; golden ~41 KB, dropped from the final build by not defining AGENT_NET_SELFTEST.
 Result (2026-12-24, full1-dr int8, qparams sha256 4be4be7bc1d0a7a9): parse-back 2400/2400 held-out + golden identical; 44,064 B int8 + 250 int32 = 45,064 B (44.0 KB); weight checksum -115930 in Python and C; golden actions 0, 2, 7, 1 (fwd, fwd+right, strafe_r, fwd+left); nspire-gcc -Wall -Wextra clean; without AGENT_NET_SELFTEST the golden arrays are absent (as intended). PASS.
 Status:      Active
+
+### D-026: On-device inference engine = plain C, direct convolution, static buffers
+Date:        2026-12-24
+Phase/Bucket: 2.13
+Decision:    phase2-agent/device/ndoom/source/agent_net.c implements qnet.py in C99: conv layers as direct nested loops (no im2col), int32 multiply-accumulate, int64 only for the requant product ((acc*m + 2^23) >> 24, clamp 0..255 = ReLU), fc + actor as dot products, action = first index of the max actor accumulator. Activations channel-major (C, H, W). All buffers static (~6.8 KB), no allocation. agent_net_selftest() (only with -DAGENT_NET_SELFTEST) checks the 4 golden inputs at every layer and reports the first mismatch; in nDoom the T key runs it, shows the result as a game message and writes agentnet_selftest.tns next to the WAD. build-ndoom.sh stops with a clear message if the generated headers are missing. The same agent_net.c is built on the laptop (tools/host_selftest.c) before the device.
+Alternatives: im2col + matrix multiply (extra copy and memory, no speed benefit without SIMD); hand-written ARM assembly (premature: measure first in 2.14); fixed-point float emulation (not needed: the scheme is already integer).
+Reason:      Simplest code that is bit-exact with the reference; integer sums are order-independent so loop order can't change results; no dynamic memory (CLAUDE.md).
+Status:      Active
