@@ -1,7 +1,7 @@
 Current phase:   2
-Current bucket:  2.10 — Evaluation + robustness — passed (D-021 bar met)
+Current bucket:  2.11 — int8 quantisation + int8 eval — in progress (code written; full1-dr fine-tune running in parallel)
 Last result:     eval full1: b 20/20, c 17/20, d 20/20, e 20/20, f 14/20 (pass: >=80% b-e, >=50% f); failures mostly timeouts
-Next bucket:     2.11 — int8 quantisation + simulated eval of the int8 policy
+Next bucket:     2.12 — Export int8 weights to a C header
 Backlog:
 - Auxiliary 'enemy visible' prediction task (Lample & Chaplot 2017) if monsters stall it
 - Learning experiment: no shaping + curiosity bonus vs shaped reward (compare)

@@ -340,3 +340,26 @@ combined 14/20. So it's *mostly* a real policy, not pure memorisation: it recove
 from a different start angle and ignores monster randomness, but timing shifts and
 combined changes sometimes leave it stuck (timeouts, not deaths). Failures that end
 in timeouts mean "lost", which points at navigation, not combat.
+
+## Bucket 2.11: int8 quantisation (not RL, but it decides whether the agent survives deployment)
+
+**Why.** The calculator has no FPU, so floats would be emulated in software. Integers
+are fast. Quantisation stores each real number as scale × small integer.
+
+**Per-channel weight scales.** s_w[c] = max|w[c]|/127 per output filter; one shared
+scale would round the small-weight filters to ~0.
+
+**Calibrated activation scales.** Run the float net on real frames, take the 99.99th
+percentile of each layer's outputs as "255". The max would let one rare spike waste
+precision for everything else; too low a percentile clips real signal. That's the
+range-vs-precision trade-off.
+
+**Integer-only layer.** acc = Σ x·w + b (int32) → y = clamp((acc·m + 2²³) >> 24, 0, 255).
+The fixed-point multiplier m replaces the float rescale; clamping at 0 is the ReLU.
+The actor layer shares one scale, so the action is just argmax of the accumulators.
+
+**Why agreement isn't enough: compounding errors.** In supervised learning, 98%
+accuracy means 2% wrong predictions. In RL, one wrong action can move the agent into
+states it never visited in training, where it makes more mistakes: errors compound
+along the trajectory. So the real test is *playing* the int8 policy (eval.py --int8),
+not just counting matching actions.

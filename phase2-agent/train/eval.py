@@ -17,6 +17,7 @@ import torch
 
 import agent_env
 import mapgrid
+import qnet
 import reward as reward_mod
 from model import TinyActorCritic
 from vec_env import VecEnv
@@ -33,18 +34,16 @@ CONDITIONS = {
 }
 
 
-def run_condition(model, device, seed, kwargs, n_episodes, n_envs, greedy):
-    """Play until n_episodes have finished; episodes in flight at the end are dropped."""
+def run_condition(policy, seed, kwargs, n_episodes, n_envs):
+    """policy: (N,4,40,64) uint8 numpy -> (N,) actions. Play until n_episodes have
+    finished; episodes in flight at the end are dropped."""
     envs = VecEnv(n_envs, seed=seed, **kwargs)
-    obs = torch.as_tensor(envs.reset(), device=device)
+    obs = envs.reset()
     done_eps = []
     started = n_envs                     # episodes started so far (one per env)
     active = [True] * n_envs             # env still allowed to contribute an episode
     while len(done_eps) < n_episodes:
-        with torch.no_grad():
-            logits, _ = model(obs)
-        act = logits.argmax(-1) if greedy else torch.distributions.Categorical(logits=logits).sample()
-        o, _, _, _, infos = envs.step(act.cpu().numpy())
+        o, _, _, _, infos = envs.step(policy(obs))
         for i, info in enumerate(infos):
             if "episode" in info and active[i]:
                 done_eps.append(info["episode"])
@@ -52,7 +51,7 @@ def run_condition(model, device, seed, kwargs, n_episodes, n_envs, greedy):
                     active[i] = False    # this env's next episode won't be counted
                 else:
                     started += 1
-        obs = torch.as_tensor(o, device=device)
+        obs = o
     envs.close()
     return done_eps[:n_episodes]
 
@@ -65,14 +64,31 @@ def main():
     ap.add_argument("--envs", type=int, default=8)
     ap.add_argument("--only", default="a,b,c,d,e,f")
     ap.add_argument("--sample", action="store_true", help="sample actions instead of greedy")
+    ap.add_argument("--int8", default=None,
+                    help="qparams.npz: act with the integer-only network (qnet.py) instead")
     a = ap.parse_args()
 
-    device = torch.device("cpu")
-    model = TinyActorCritic()
-    ck = torch.load(a.checkpoint or os.path.join(a.run_dir, "checkpoint.pt"), map_location=device)
-    model.load_state_dict(ck["model"] if "model" in ck else ck)
-    model.eval()
-    out_dir = os.path.join(a.run_dir, "eval")
+    if a.int8:
+        q = dict(np.load(a.int8))
+        policy = lambda obs: qnet.forward(q, obs)
+        tag = "eval_int8"
+        print(f"policy: int8 integer-only network ({a.int8})")
+    else:
+        model = TinyActorCritic()
+        ck = torch.load(a.checkpoint or os.path.join(a.run_dir, "checkpoint.pt"),
+                        map_location="cpu", weights_only=False)
+        model.load_state_dict(ck["model"] if "model" in ck else ck)
+        model.eval()
+
+        def policy(obs):
+            with torch.no_grad():
+                logits = model(torch.as_tensor(obs))[0]
+            if a.sample:
+                return torch.distributions.Categorical(logits=logits).sample().numpy()
+            return logits.argmax(-1).numpy()
+        tag = "eval"
+        print("policy: float network (PyTorch)")
+    out_dir = os.path.join(a.run_dir, tag)
     os.makedirs(out_dir, exist_ok=True)
 
     dmap = mapgrid.load(reward_mod.default_map_dir())
@@ -83,7 +99,7 @@ def main():
     print(f"{'cond':<5}{'description':<28}{'exit':>7}{'death':>7}{'timeout':>9}{'mean s (exits)':>16}")
     for c in a.only.split(","):
         desc, seed, kw = CONDITIONS[c]
-        eps = run_condition(model, device, seed, kw, a.episodes, a.envs, not a.sample)
+        eps = run_condition(policy, seed, kw, a.episodes, a.envs)
         n = len(eps)
         ex = sum(e["exit"] for e in eps)
         de = sum(e["death"] for e in eps)

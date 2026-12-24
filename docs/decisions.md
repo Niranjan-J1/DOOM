@@ -202,3 +202,11 @@ Decision:    Fine-tune from full1/checkpoint.pt for 15M tics with all perturbati
 Alternatives: stop at full1 (passes D-021, but only 70% on combined perturbations and slower when perturbed); retrain from scratch with randomization (hours instead of ~45 min).
 Reason:      The device differs in timing, RNG and pixels all at once (like condition f), plus int8 rounding still to come. Extra margin is cheap. Sticky actions are only used in training (the device acts every decision).
 Status:      Active
+
+### D-023: int8 quantisation scheme (post-training, integer-only inference)
+Date:        2026-12-24
+Phase/Bucket: 2.11
+Decision:    Actor path only (critic not deployed). Weights int8 symmetric (-127..127), per output channel for conv/fc layers, per-tensor for the actor layer (so argmax over its int32 accumulators is the action). Activations uint8 (post-ReLU, zero point 0), per-layer scale = 99.99th percentile on ~4,800 calibration frames / 255. Input frames used as-is (uint8, scale 1/255). Biases int32 = round(b / (s_in * s_w)). Requantisation: y = clamp((acc * m + 2^23) >> 24, 0, 255) with per-channel int32 m = round(2^24 * s_in * s_w / s_out); int64 product; the clamp is the ReLU. Flatten order (C, H, W). qnet.py is the bit-exact reference the C code must match.
+Alternatives: float on device (no FPU: software float far too slow); int16 (2x memory, not needed if int8 agrees); per-tensor weight scales everywhere (crushes small filters); quantisation-aware training first (more work; only if post-training agreement < 98% or int8 eval drops).
+Reason:      Integer-only, cheap on an ARM926 (SMULL for the 64-bit product), standard scheme (TFLite/gemmlowp style), ~45 KB total. Pass for 2.11: >= 98% action agreement on held-out frames and int8 eval meets the D-021 bar.
+Status:      Active
