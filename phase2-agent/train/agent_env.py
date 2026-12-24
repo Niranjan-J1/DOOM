@@ -13,6 +13,7 @@ Wraps env.DoomEnv with:
 from collections import deque
 
 import numpy as np
+import vizdoom as vzd
 
 import env as env_mod
 
@@ -37,10 +38,29 @@ OBS_SHAPE = (FRAME_STACK, 40, 64)
 
 
 class AgentEnv:
-    def __init__(self, seed=None, **env_kwargs):
+    """Perturbations (Bucket 2.10, all off by default), to test and train robustness:
+      noop_max        wait a random 0..noop_max tics at the start (out-of-step timing)
+      start_turn_deg  start facing a random +-deg off the spawn angle
+      contrast, brightness  per-episode obs' = clip(a*obs + b), a in 1+-contrast, b in +-brightness
+      sticky          with this probability, repeat the previous action instead (input timing)
+    """
+    def __init__(self, seed=None, noop_max=0, start_turn_deg=0.0, contrast=0.0, brightness=0.0,
+                 sticky=0.0, **env_kwargs):
+        if start_turn_deg:
+            env_kwargs = dict(env_kwargs, extra_buttons=[vzd.Button.TURN_LEFT_RIGHT_DELTA])
         self.env = env_mod.DoomEnv(seed=seed, **env_kwargs)
         self.frames = deque(maxlen=FRAME_STACK)
         self.last_pos = None      # last known (x, y): where the episode ended (deaths map)
+        self.rng = np.random.default_rng(None if seed is None else seed + 7919)
+        self.noop_max, self.start_turn_deg, self.sticky = noop_max, start_turn_deg, sticky
+        self.contrast, self.brightness = contrast, brightness
+        self.gain, self.offset, self.prev_action = 1.0, 0.0, 0
+
+    def _look(self, ob):
+        """Apply this episode's brightness/contrast change to a 64x40 frame."""
+        if self.gain == 1.0 and self.offset == 0.0:
+            return ob
+        return np.clip(ob.astype(np.float32) * self.gain + self.offset, 0, 255).astype(np.uint8)
 
     def _stack(self):
         return np.stack(self.frames, axis=0)            # (4, 40, 64) uint8
@@ -48,11 +68,29 @@ class AgentEnv:
     def reset(self):
         ob = self.env.reset()
         self.last_pos = None
+        self.prev_action = 0
+        g = self.env.game
+        if self.start_turn_deg:                         # random facing, one tic
+            a = [0] * g.get_available_buttons_size()
+            a[-1] = float(self.rng.uniform(-self.start_turn_deg, self.start_turn_deg))
+            g.make_action(a, 1)
+        if self.noop_max:                               # random wait before acting
+            k = int(self.rng.integers(0, self.noop_max + 1))
+            if k:
+                g.make_action([0] * g.get_available_buttons_size(), k)
+        if self.start_turn_deg or self.noop_max:
+            ob = self.env._observe()[0]
+        self.gain = 1.0 + float(self.rng.uniform(-self.contrast, self.contrast)) if self.contrast else 1.0
+        self.offset = float(self.rng.uniform(-self.brightness, self.brightness)) if self.brightness else 0.0
+        ob = self._look(ob)
         for _ in range(FRAME_STACK):                    # start with 4 copies of frame 1
             self.frames.append(ob)
         return self._stack()
 
     def step(self, action_index):
+        if self.sticky and self.rng.random() < self.sticky:
+            action_index = self.prev_action             # sticky action: repeat the last one
+        self.prev_action = action_index
         bits = ACTIONS[action_index][1]
         # Frame skip inside ViZDoom: one engine call holds the action for 4 tics and
         # renders only the last frame (the 3 in-between frames were never used).
@@ -61,7 +99,7 @@ class AgentEnv:
         if info.get("pos") is not None:
             self.last_pos = info["pos"]
         if not (terminated or truncated):
-            self.frames.append(ob)                      # episode over: no new frame to add
+            self.frames.append(self._look(ob))          # episode over: no new frame to add
         info["parts"] = parts
         if terminated or truncated:
             info["end_pos"] = self.last_pos

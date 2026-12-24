@@ -185,3 +185,11 @@ Evidence:    smoke1 (3M tics, lr 2.5e-4): approx KL ~0.0005-0.001 per update (PP
 Alternatives: keep 2.5e-4 (slow); 1e-3 (risk of unstable updates in one jump); one 2 h job (~28M tics, no resume test).
 Reason:      Doubling is a moderate step with lots of KL headroom; watch that KL stays below ~0.02. Death locations decide the 2.10 fix (monster reward, auxiliary enemy task, or just more training).
 Status:      Active
+
+### D-021: Robustness evaluation protocol (set before seeing results)
+Date:        2026-12-24
+Phase/Bucket: 2.10
+Decision:    eval.py plays greedy (argmax) episodes, 20 per condition: a) training seeds; b) new seeds; c) random 0-35 tic wait at start; d) random +-10 deg start angle; e) per-episode brightness/contrast jitter (gain 1+-0.15, offset +-15 levels); f) b+c+d+e combined. Pass = exit rate >= 80% in each of b-e and >= 50% in f. If not met: fine-tune from the trained checkpoint with the same perturbations during training (ppo.py --init-from + perturbation flags; domain randomization, plus sticky actions), then re-evaluate.
+Alternatives: trust training return (measures exploitation of the training distribution, not robustness); evaluate only on the device (slow, few trials, hard to diagnose); sampled-action evaluation (the calculator will act greedily).
+Reason:      The device differs from training in RNG (vanilla P_Random table vs ZDoom's generator), start timing, and pixels (measured gap 3.9/255; jitter uses ~4x margin). A memorised button sequence fails these; a real policy shouldn't. Thresholds fixed in advance so results can't move the goalposts.
+Status:      Active

@@ -306,3 +306,30 @@ exploits the training distribution, not how robust it is.**
 **Why it might still be fine.** Memorisation is only a problem if the world
 deviates. Skill 1 has few monsters and the run is only 13 s, so maybe little
 varies. We measure instead of guessing.
+
+## Bucket 2.10: generalisation, greedy play, domain randomization
+
+**Held-out evaluation.** Training return shows how well the agent exploits the
+situations it trained on. To know whether it *generalises*, test on situations it
+never saw: new seeds, shifted timing, a slightly different start, altered pixels.
+Same idea as a test set in supervised learning, but in RL the "test set" is a set of
+environment variations.
+
+**Greedy vs sampled.** Training samples a ~ π(a|o) (that's the exploration). The
+calculator will take argmax π(a|o). With entropy ~0.03 they're nearly the same;
+with high entropy a greedy policy can behave quite differently from the one whose
+returns we logged.
+
+**Perturbations as probes.** A random 0–35 tic wait and a ±10° start knock a
+memorised button sequence out of step with the world; brightness/contrast jitter
+tests whether it relies on exact pixel values; new seeds change monster behaviour.
+
+**Domain randomization (if needed).** Train on a different variation every episode,
+so the policy can't rely on any one of them; the real device becomes "just another
+variation". *Sticky actions* (repeat the previous action with probability p) are the
+standard trick against open-loop memorisation (Machado et al., 2018, for Atari).
+**Fine-tuning** from the trained weights keeps what it knows (the route) and only
+adds robustness, much cheaper than training from scratch.
+
+**Pre-registering the pass bar.** D-021 fixes the conditions and thresholds before
+any result is seen, so we can't quietly lower the bar after looking.

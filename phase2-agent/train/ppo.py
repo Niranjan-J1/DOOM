@@ -52,6 +52,14 @@ def parse_args():
     p.add_argument("--max-grad-norm", type=float, default=0.5)
     p.add_argument("--ckpt-minutes", type=float, default=10.0)
     p.add_argument("--seed", type=int, default=1)
+    # Bucket 2.10: fine-tuning with domain randomization (all off by default)
+    p.add_argument("--init-from", default=None,
+                   help="start from this checkpoint's weights (fresh optimizer + lr schedule)")
+    p.add_argument("--noop-max", type=int, default=0)
+    p.add_argument("--start-turn", type=float, default=0.0)
+    p.add_argument("--contrast", type=float, default=0.0)
+    p.add_argument("--brightness", type=float, default=0.0)
+    p.add_argument("--sticky", type=float, default=0.0)
     return p.parse_args()
 
 
@@ -98,6 +106,10 @@ def main():
         state = {k: ck[k] for k in state}
         print(f"resumed from {ckpt_path}: update {state['update']}, "
               f"{state['decisions'] * agent_env.FRAME_SKIP:,} tics", flush=True)
+    elif a.init_from:
+        ck = torch.load(a.init_from, map_location=device)
+        model.load_state_dict(ck["model"] if "model" in ck else ck)
+        print(f"initialised weights from {a.init_from} (fine-tune)", flush=True)
 
     prog_f = open(os.path.join(a.run_dir, "progress.csv"), "a", newline="")
     ep_f = open(os.path.join(a.run_dir, "episodes.csv"), "a", newline="")
@@ -111,7 +123,11 @@ def main():
 
     print(f"device {device} | {N} envs x {T} decisions = {batch} per update | "
           f"{n_updates} updates for {a.total_tics:,} tics", flush=True)
-    envs = VecEnv(N, seed=a.seed * 1000)
+    perturb = dict(noop_max=a.noop_max, start_turn_deg=a.start_turn, contrast=a.contrast,
+                   brightness=a.brightness, sticky=a.sticky)
+    if any(perturb.values()):
+        print(f"domain randomization: {perturb}", flush=True)
+    envs = VecEnv(N, seed=a.seed * 1000, **perturb)
     stopper = Stopper()
 
     obs_buf = torch.zeros((T, N) + agent_env.OBS_SHAPE, dtype=torch.uint8, device=device)
