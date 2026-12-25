@@ -482,3 +482,11 @@ to optimise (and stops us optimising the wrong layer).
 whenever it has time. Extra CPU work first lowers FPS (smoothness), which is fine;
 only an overloaded CPU lowers tics/s, and then the game itself slows down, which
 would change what the agent experiences compared with training.
+
+**First measurement: 60.6 ms/decision** (33 in 2 s): fits the 114 ms window but fails
+the ≤ 40 ms bar, and is ~35 CPU cycles per multiply-add, so mostly loop overhead.
+**Optimisation 1:** compile only agent_net.c with -O3 -funroll-loops (nDoom stays -Os)
+and force-inline the layer functions so kernel size/stride are compile-time constants
+(full unrolling, no index multiplies). Arithmetic untouched → still bit-exact
+(host PASS 4/4); laptop 502 → 320 us. Rule: change one thing, re-run the self-test,
+re-measure.

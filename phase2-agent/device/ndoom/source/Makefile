@@ -35,6 +35,11 @@ vpath %.elf $(DISTDIR)
 
 all: $(EXE).tns
 
+# Bucket 2.14 (D-027): the int8 network is the hot loop; build it for speed, not size.
+# (The later -O3 overrides the global -Os for this file only.)
+agent_net.o: agent_net.c agent_net.h agent_net_weights.h agent_net_golden.h
+	$(GCC) $(GCCFLAGS) -O3 -funroll-loops -c $< -o $@
+
 %.o: %.c
 	$(GCC) $(GCCFLAGS) -c $< -o $@
 

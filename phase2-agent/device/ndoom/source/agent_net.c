@@ -29,7 +29,10 @@ static inline uint8_t requant(int32_t acc, int32_t m)
 	return (uint8_t)(p < 0 ? 0 : p > 255 ? 255 : p);
 }
 
-static void conv_requant(const uint8_t *in, int ic_n, int h, int w,
+// always_inline (Bucket 2.14): each call gets its own copy with k, s and sizes as
+// compile-time constants, so -O3 can fully unroll the kernel loops.
+static inline __attribute__((always_inline))
+void conv_requant(const uint8_t *in, int ic_n, int h, int w,
                          const int8_t *wt, const int32_t *b, const int32_t *m,
                          int oc_n, int k, int s, uint8_t *out, int oh, int ow)
 {
@@ -53,7 +56,8 @@ static void conv_requant(const uint8_t *in, int ic_n, int h, int w,
 }
 
 // Fully connected: acc[o] = b[o] + sum_i x[i] * w[o][i]
-static void fc_acc(const uint8_t *in, int n_in, const int8_t *wt, const int32_t *b,
+static inline __attribute__((always_inline))
+void fc_acc(const uint8_t *in, int n_in, const int8_t *wt, const int32_t *b,
                    int n_out, int32_t *acc)
 {
 	int o, i;
