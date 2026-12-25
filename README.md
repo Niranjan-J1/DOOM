@@ -170,5 +170,4 @@ Each step has a pass/fail check. Many of them are recorded in `docs/decisions.md
   `phase2-agent/device/ndoom/` stays under GPL-2.0. Local changes are listed in `ndoom-build.md`.
 - Ndless (https://github.com/ndless-nspire/Ndless).
 - ViZDoom (https://github.com/Farama-Foundation/ViZDoom) and PyTorch.
-- Doom shareware data © id Software. Not included in this repository.
-- Training ran on the WATcloud cluster.
+
