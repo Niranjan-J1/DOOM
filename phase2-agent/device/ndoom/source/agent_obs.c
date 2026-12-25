@@ -12,6 +12,7 @@
 #define RTC_ADDR ((volatile unsigned *)0x90090000)   // seconds counter
 
 uint8_t agent_obs[OBS_H][OBS_W];
+int agent_obs_seq = 0;
 
 static uint8_t pal_luma[256];     // palette index -> luma 0..255
 static uint8_t luma_to_idx[256];  // luma -> nearest gray palette index (for display)
@@ -62,6 +63,7 @@ void agent_obs_grab(const uint8_t *screen)
 			agent_obs[oy][ox] = (uint8_t)((sum * 41) >> 10);
 		}
 	}
+	agent_obs_seq++;
 }
 
 void agent_obs_draw_cx2(uint8_t *lcd)

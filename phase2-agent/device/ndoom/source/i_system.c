@@ -395,8 +395,11 @@ void I_StartTic (void)
 	{
 		static int z_was_down = 0;   // agent_mode is global (agent.c)
 		int z_down = isKeyPressed(KEY_NSPIRE_Z);
-		if (z_down && !z_was_down)
+		if (z_down && !z_was_down) {
 			agent_mode = !agent_mode;
+			if (agent_mode)
+				agent_reset();          // bucket 2.15: fresh frame stack, like a new episode
+		}
 		z_was_down = z_down;
 
 		// Bucket 2.6: P dumps the next finished frame (edge-triggered)

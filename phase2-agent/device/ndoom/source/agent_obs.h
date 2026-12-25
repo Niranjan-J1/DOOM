@@ -10,6 +10,7 @@
 #define OBS_BLOCK 5   // 320/64 == 200/40 == 5
 
 extern uint8_t agent_obs[OBS_H][OBS_W];   // latest observation, 0..255
+extern int agent_obs_seq;                 // +1 per agent_obs_grab() (Bucket 2.15: fresh-frame check)
 
 // Build palette->luma and luma->nearest-gray-palette-index tables.
 // rgb24: Doom's 256-entry base palette as 0xRRGGBB.

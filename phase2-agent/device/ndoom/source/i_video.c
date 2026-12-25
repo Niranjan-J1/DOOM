@@ -217,9 +217,11 @@ static void I_AgentOverlay(void)
 
 	if (!agent_mode && !agent_net_live) { was_on = 0; return; }
 
-	if (!was_on) {                       // just switched on: one-off benchmark
+	if (!was_on) {                       // just switched on
 		was_on = 1;
-		obs_us = agent_obs_bench_us(screens[0]);
+		// The 2.4 one-off grab benchmark blocked 1-2 s; skip it in AI mode (2.15) so the
+		// agent starts immediately. Live mode (M) alone still measures it.
+		obs_us = agent_mode ? 0 : agent_obs_bench_us(screens[0]);
 		frames = 0;
 		last_sec = agent_rtc_seconds();
 		last_gt = gametic;
@@ -227,8 +229,8 @@ static void I_AgentOverlay(void)
 	}
 
 	agent_obs_grab(screens[0]);
-	if (agent_net_live)
-		agent_net_live_tick(gametic);   // bucket 2.14: run the net every 4 tics
+	if (agent_net_live && !agent_mode)
+		agent_net_live_tick(gametic);   // bucket 2.14 (AI mode runs the net itself)
 	agent_obs_draw_cx2((uint8_t*)LCD_BUFFER);
 
 	frames++;
@@ -238,7 +240,10 @@ static void I_AgentOverlay(void)
 		fps = frames / secs;
 		frames = 0;
 		last_sec = now;
-		if (agent_net_live) {
+		if (agent_mode) {
+			sprintf(msg, "AI %s FPS %d TIC/S %d", agent_last_action_name(), fps,
+			        (gametic - last_gt) / secs);
+		} else if (agent_net_live) {
 			sprintf(msg, "NET FPS %d TIC/S %d A%d D/S %d", fps, (gametic - last_gt) / secs,
 			        agent_net_last_action, (agent_net_decisions - last_dec) / secs);
 		} else {

@@ -496,3 +496,15 @@ game still at full speed (37 tics/s), 9 decisions/s. The same change gave 3.9x o
 ARM926 but only 1.6x on the laptop: compiler optimisation level matters far more on a
 small in-order CPU without branch prediction tricks or big caches. Performance, like
 behaviour, doesn't transfer between machines; measure on the target.
+
+## Bucket 2.15: closing the loop on the device
+
+**The policy must see the world the way it was trained.** Same decision rate (every
+4 tics), same frame spacing in the stack (4 tics apart), same order (oldest first),
+same start (4 copies of the first frame), same action held in between. Any mismatch
+is a self-inflicted sim-to-real gap; a swapped frame order, for instance, would show
+the network motion running backwards. A host test with a stub network checks exactly
+these properties before the calculator ever runs it.
+
+**Closed loop for real.** From here the agent's own actions decide what it sees next
+on the calculator: the ultimate closed-loop test of everything since Bucket 2.5.

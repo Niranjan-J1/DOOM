@@ -247,3 +247,12 @@ Evidence:    Before (all -Os, out-of-line layers): 60.6 ms/decision (33 in 2 s),
 Alternatives: hand-written ARM assembly / DSP (SMLABB) kernels (not needed: already well under the 40 ms bar); frame skip 6-8 or a smaller net (would need retraining).
 Reason:      Pass bar (<= 40 ms, game speed intact) met with a two-line build change; arithmetic unchanged so results stay bit-exact. Open item: FPS 37 with live mode vs 65-74 in 2.4 is more than the net's ~14% CPU share explains; game logic is unaffected (FPS >= tics/s), investigate later if smoothness matters.
 Status:      Active
+
+### D-028: The trained int8 policy drives nDoom in AI mode
+Date:        2026-12-24
+Phase/Bucket: 2.15
+Decision:    agent_act(tic) (agent.c) replaces the 2.3 scripted agent: once per 4-tic block (tic >> 2 changes) it pushes the latest agent_obs into a rolling 4-frame stack (oldest first; first decision fills all 4 slots), runs agent_net_act() and holds that action's D-011 bitmask for the block. Z switching AI mode on calls agent_reset(); the agent waits for a frame grabbed after the reset (agent_obs_seq). The AI overlay shows the current action name, FPS and tics/s; the 2.4 grab benchmark no longer blocks AI start. Live mode (M) doesn't run the net again while AI mode is on.
+Evidence:    tools/host_agent_test.c (stub network): decisions at tics 1, 4, 8, 12, 16; stacks 1111, 1114, 1148, 14812, 481216 (oldest->newest, 4 tics apart, matching ViZDoom frame skip 4); buttons held between decisions; stale pre-reset frame ignored. Engine host self-test still PASS 4/4. ndoom_repo.tns 614,904 B.
+Alternatives: decide every tic (4x CPU, not what the policy was trained for); run the net in I_Flip (couples decisions to frame rate instead of game tics).
+Reason:      Reproduces the training interface exactly (D-019): same decision rate, frame spacing, frame order and episode start.
+Status:      Active

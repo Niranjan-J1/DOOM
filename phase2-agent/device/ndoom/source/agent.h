@@ -25,4 +25,10 @@ agent_action_t agent_act(int tic);
 // 1 while AI mode is on (toggled with Z in I_StartTic). Bucket 2.4.
 extern int agent_mode;
 
+// Bucket 2.15: clear the frame stack and held action (call when AI mode switches on).
+void agent_reset(void);
+
+// Name of the action chosen at the last decision ("fwd", "use", ... or "-").
+const char *agent_last_action_name(void);
+
 #endif
