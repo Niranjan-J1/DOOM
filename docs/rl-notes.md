@@ -463,3 +463,22 @@ goes to the calculator, where a build→copy→launch cycle takes minutes.
 C library and optimisation (-Os) can expose bugs the host hides: char signedness,
 64-bit multiply helpers, undefined behaviour. The on-device golden test (T key) is
 the only proof. Same principle as sim-to-real: measure on the real thing.
+
+## Bucket 2.14: measuring the real cost on the calculator
+
+**Measure, don't guess.** D-019 estimated 10–15 ms per decision; the laptop timing hinted
+20–40 ms. Only the device can say. The budget is 114 ms per decision (4 tics at 35 Hz).
+
+**Timing with a 1-second clock.** The calculator's RTC ticks once per second, so one
+20 ms call can't be timed directly. Instead: wait for a tick edge (removes up to 1 s
+of start error), then count how many calls finish in the next 2 s;
+ms per call = 2000 / count. ~90 calls → about ±1% resolution.
+
+**Per-layer cost by differencing.** Time "layers 1..n" for n = 1..5; each layer's cost
+is the difference between consecutive totals. A poor man's profiler that shows where
+to optimise (and stops us optimising the wrong layer).
+
+**FPS vs tics per second.** Doom runs game logic at a fixed 35 tics/s and draws frames
+whenever it has time. Extra CPU work first lowers FPS (smoothness), which is fine;
+only an overloaded CPU lowers tics/s, and then the game itself slows down, which
+would change what the agent experiences compared with training.

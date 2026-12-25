@@ -45,6 +45,8 @@
 #include "agent.h"    // bucket 2.3
 #include "agent_obs.h" // bucket 2.6 (dump key)
 #include "agent_net.h" // bucket 2.13 (T key: inference self-test)
+#include "agent_bench.h" // bucket 2.14 (N: benchmark, M: live mode)
+#include "v_video.h"     // bucket 2.14: screens[0] for the benchmark
 
 
 int 			contrast_change= 0;
@@ -428,6 +430,23 @@ void I_StartTic (void)
 		}
 		t_was_down = t_down;
 #endif
+
+		// Bucket 2.14: N = benchmark the network (blocks ~8 s); M = live mode on/off
+		// (runs the net every 4 tics on the real screen, without acting).
+		static int n_was_down = 0, m_was_down = 0;
+		int n_down = isKeyPressed(KEY_NSPIRE_N), m_down = isKeyPressed(KEY_NSPIRE_M);
+		if (n_down && !n_was_down) {
+			static char bmsg[64];
+			agent_net_bench(screens[0], bmsg, sizeof(bmsg));
+			players[consoleplayer].message = bmsg;
+		}
+		if (m_down && !m_was_down) {
+			agent_net_live = !agent_net_live;
+			agent_net_live_reset();
+			players[consoleplayer].message = agent_net_live ? "NET LIVE ON" : "NET LIVE OFF";
+		}
+		n_was_down = n_down;
+		m_was_down = m_down;
 
 		//HAX HAX HAX
 		if (isKeyPressed(KEY_NSPIRE_ESC) || isKeyPressed(KEY_NSPIRE_ON))

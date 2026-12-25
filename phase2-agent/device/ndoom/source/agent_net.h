@@ -14,6 +14,9 @@
 // Returns the action index 0..9 (see agent_net_buttons()).
 int agent_net_act(const uint8_t *frames);
 
+// Run only the first n layers (1 = conv0 ... 5 = whole net), for per-layer timing.
+void agent_net_forward_layers(const uint8_t *frames, int n);
+
 // D-011 button bitmask for an action index.
 unsigned agent_net_buttons(int action);
 

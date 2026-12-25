@@ -66,29 +66,36 @@ static void fc_acc(const uint8_t *in, int n_in, const int8_t *wt, const int32_t 
 	}
 }
 
-static void forward(const uint8_t *frames)
+// Run only the first n layers (1 = conv0 ... 5 = whole net). Bucket 2.14: timing
+// n = 1..5 and taking differences gives each layer's own cost.
+void agent_net_forward_layers(const uint8_t *frames, int n)
 {
 	int32_t acc3[AGENT_NET_FC_OUT];
 	int o;
+	if (n < 1) return;
 	conv_requant(frames, AGENT_NET_C0_IN, AGENT_NET_IN_H, AGENT_NET_IN_W,
 	             agent_net_w0, agent_net_b0, agent_net_m0, AGENT_NET_C0_OUT,
 	             AGENT_NET_C0_K, AGENT_NET_C0_S, act0, AGENT_NET_C0_OH, AGENT_NET_C0_OW);
+	if (n < 2) return;
 	conv_requant(act0, AGENT_NET_C1_IN, AGENT_NET_C0_OH, AGENT_NET_C0_OW,
 	             agent_net_w1, agent_net_b1, agent_net_m1, AGENT_NET_C1_OUT,
 	             AGENT_NET_C1_K, AGENT_NET_C1_S, act1, AGENT_NET_C1_OH, AGENT_NET_C1_OW);
+	if (n < 3) return;
 	conv_requant(act1, AGENT_NET_C2_IN, AGENT_NET_C1_OH, AGENT_NET_C1_OW,
 	             agent_net_w2, agent_net_b2, agent_net_m2, AGENT_NET_C2_OUT,
 	             AGENT_NET_C2_K, AGENT_NET_C2_S, act2, AGENT_NET_C2_OH, AGENT_NET_C2_OW);
+	if (n < 4) return;
 	fc_acc(act2, AGENT_NET_FC_IN, agent_net_w3, agent_net_b3, AGENT_NET_FC_OUT, acc3);
 	for (o = 0; o < AGENT_NET_FC_OUT; o++)
 		act3[o] = requant(acc3[o], agent_net_m3[o]);
+	if (n < 5) return;
 	fc_acc(act3, AGENT_NET_FC_OUT, agent_net_w4, agent_net_b4, AGENT_NET_ACTIONS, acc4);
 }
 
 int agent_net_act(const uint8_t *frames)
 {
 	int a, best = 0;
-	forward(frames);
+	agent_net_forward_layers(frames, 5);
 	for (a = 1; a < AGENT_NET_ACTIONS; a++)
 		if (acc4[a] > acc4[best])
 			best = a;                     // strict '>': first index wins ties (numpy argmax)

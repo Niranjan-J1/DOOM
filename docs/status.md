@@ -1,5 +1,5 @@
 Current phase:   2
-Current bucket:  2.13 — C int8 inference engine — passed
+Current bucket:  2.14 — Benchmark inference on the calculator — awaiting test (N = benchmark, M = live mode)
 Last result:     on-device self-test NET SELFTEST PASS 4/4 (bit-exact with qnet.py on the calculator); host PASS 4/4
 Next bucket:     2.14 — Benchmark inference on the calculator (ms per decision) — planned
 Backlog:

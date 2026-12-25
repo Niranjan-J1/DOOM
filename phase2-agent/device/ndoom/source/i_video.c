@@ -37,6 +37,7 @@
 
 #include "agent.h"      // bucket 2.4
 #include "agent_obs.h"  // bucket 2.4
+#include "agent_bench.h" // bucket 2.14 (live mode overlay)
 
 //Pallette data
 //High byte: 4 MSBs declare B
@@ -194,7 +195,7 @@ void myBlit8CX2(uint8_t* buffer) { // CX2 port
 //
 static void I_AgentOverlay(void)
 {
-	static int was_on = 0, frames = 0, fps = 0, obs_us = 0;
+	static int was_on = 0, frames = 0, fps = 0, obs_us = 0, last_gt = 0, last_dec = 0;
 	static unsigned last_sec = 0;
 	static char msg[40];
 	unsigned now;
@@ -214,25 +215,37 @@ static void I_AgentOverlay(void)
 		}
 	}
 
-	if (!agent_mode) { was_on = 0; return; }
+	if (!agent_mode && !agent_net_live) { was_on = 0; return; }
 
 	if (!was_on) {                       // just switched on: one-off benchmark
 		was_on = 1;
 		obs_us = agent_obs_bench_us(screens[0]);
 		frames = 0;
 		last_sec = agent_rtc_seconds();
+		last_gt = gametic;
+		last_dec = agent_net_decisions;
 	}
 
 	agent_obs_grab(screens[0]);
+	if (agent_net_live)
+		agent_net_live_tick(gametic);   // bucket 2.14: run the net every 4 tics
 	agent_obs_draw_cx2((uint8_t*)LCD_BUFFER);
 
 	frames++;
 	now = agent_rtc_seconds();
 	if (now != last_sec) {
-		fps = frames / (int)(now - last_sec);
+		int secs = (int)(now - last_sec);
+		fps = frames / secs;
 		frames = 0;
 		last_sec = now;
-		sprintf(msg, "AI FPS %d OBS %dUS", fps, obs_us);
+		if (agent_net_live) {
+			sprintf(msg, "NET FPS %d TIC/S %d A%d D/S %d", fps, (gametic - last_gt) / secs,
+			        agent_net_last_action, (agent_net_decisions - last_dec) / secs);
+		} else {
+			sprintf(msg, "AI FPS %d OBS %dUS", fps, obs_us);
+		}
+		last_gt = gametic;
+		last_dec = agent_net_decisions;
 		players[consoleplayer].message = msg;
 	}
 }
