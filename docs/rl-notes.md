@@ -490,3 +490,9 @@ and force-inline the layer functions so kernel size/stride are compile-time cons
 (full unrolling, no index multiplies). Arithmetic untouched → still bit-exact
 (host PASS 4/4); laptop 502 → 320 us. Rule: change one thing, re-run the self-test,
 re-measure.
+
+**Result: 15.6 ms/decision on the calculator** (was 60.6), 14% of the decision window;
+game still at full speed (37 tics/s), 9 decisions/s. The same change gave 3.9x on the
+ARM926 but only 1.6x on the laptop: compiler optimisation level matters far more on a
+small in-order CPU without branch prediction tricks or big caches. Performance, like
+behaviour, doesn't transfer between machines; measure on the target.

@@ -238,3 +238,12 @@ Alternatives: im2col + matrix multiply (extra copy and memory, no speed benefit 
 Reason:      Simplest code that is bit-exact with the reference; integer sums are order-independent so loop order can't change results; no dynamic memory (CLAUDE.md).
 Result (2026-12-24): host self-test PASS 4/4; on the calculator (TI-Nspire CX II, nspire-gcc -Os, ndoom_repo.tns 609,712 B) the T key shows NET SELFTEST PASS 4/4: bit-exact with qnet.py on the device. PASS.
 Status:      Active
+
+### D-027: Measured on-device inference cost; build agent_net.c with -O3
+Date:        2026-12-24
+Phase/Bucket: 2.14
+Decision:    agent_net.c is compiled with -O3 -funroll-loops (rest of nDoom stays -Os) and its layer functions are always_inline, so kernel sizes/strides are compile-time constants. Measured on the TI-Nspire CX II: 15.6 ms per decision (128 in 2 s), i.e. 14% of the 114 ms decision interval. Live mode (net every 4 tics on the real screen): game 37 tics/s (nominal 35), 9 decisions/s, 37 FPS.
+Evidence:    Before (all -Os, out-of-line layers): 60.6 ms/decision (33 in 2 s), ~35 CPU cycles per multiply-add. After: ~9 cycles per MAC; 3.9x faster on device vs 1.6x on the laptop host. Host self-test PASS 4/4 after the change.
+Alternatives: hand-written ARM assembly / DSP (SMLABB) kernels (not needed: already well under the 40 ms bar); frame skip 6-8 or a smaller net (would need retraining).
+Reason:      Pass bar (<= 40 ms, game speed intact) met with a two-line build change; arithmetic unchanged so results stay bit-exact. Open item: FPS 37 with live mode vs 65-74 in 2.4 is more than the net's ~14% CPU share explains; game logic is unaffected (FPS >= tics/s), investigate later if smoothness matters.
+Status:      Active
